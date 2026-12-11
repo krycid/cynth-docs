@@ -1,0 +1,69 @@
+---
+title: "store"
+description: "Per-script on-disk key-value storage."
+---
+
+Persist state across sessions. Each script gets its own file at
+`C:\cynth\lua\data\<script>.dat`. Writes are debounced ~1 s after the last
+change.
+
+## Functions
+
+### `store.get(key, default?)`
+
+<ParamField path="key" type="string" required>
+  Up to 128 bytes.
+</ParamField>
+
+<ParamField path="default" type="any">
+  Returned if `key` isn't set.
+</ParamField>
+
+<ResponseField name="returns" type="any">
+  A **deep copy** of the stored value, or `default` (which defaults to `nil`).
+</ResponseField>
+
+### `store.set(key, value)`
+
+Store `value` under `key`. A deep copy is stored — later mutations to the
+original table don't persist. `value = nil` deletes the key.
+
+### `store.keys()`
+
+<ResponseField name="returns" type="{string,...}">
+  Sorted key list.
+</ResponseField>
+
+### `store.clear()`
+
+Drop every key.
+
+## Value rules
+
+- Allowed types: `boolean`, `number`, `string`, and `table` of these.
+- Table keys: `boolean`, `number`, or `string`.
+- Nesting up to **16** deep.
+- Total per-script size up to **1 MB**.
+- No cycles.
+- Functions, userdata, threads, and metatables are refused.
+
+## Example
+
+```lua
+local tab   = menu.tab("Scripts")
+local g     = tab:group("Persistent toggle")
+local on    = g:toggle("Enabled", store.get("enabled", false))
+local count = g:slider("Count", 0, 100, store.get("count", 0))
+
+cynth.on("frame", function()
+    -- Writes are cheap; the actual file write is debounced ~1 s.
+    store.set("enabled", on.value)
+    store.set("count",   count.value)
+end)
+```
+
+## File at rest
+
+If the file on disk is corrupted at load time, cynth moves it aside as
+`<script>.dat.bad` and starts with an empty store — your script sees no
+previous data on the next load.

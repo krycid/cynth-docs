@@ -1,0 +1,123 @@
+---
+title: "cynth"
+description: "Core: event listeners, metadata, chat, sound."
+---
+
+The `cynth` table is where lifecycle lives — subscribing to the three script
+events (`frame`, `tick`, `unload`), and sending feedback to the user via chat
+or sound.
+
+## Fields
+
+### `cynth.name`
+
+<ParamField path="cynth.name" type="string">
+  The script's file name, e.g. `"hello.lua"`. Read-only.
+</ParamField>
+
+## Functions
+
+### `cynth.time()`
+
+<ParamField path="returns" type="number">
+  Monotonic seconds since cynth loaded. Backed by
+  `QueryPerformanceCounter` — not affected by the system wall clock.
+</ParamField>
+
+```lua
+local t0 = cynth.time()
+-- ... do work ...
+print(("took %.2f ms"):format((cynth.time() - t0) * 1000))
+```
+
+### `cynth.menu_open()`
+
+<ParamField path="returns" type="boolean">
+  `true` while the cynth menu is visible.
+</ParamField>
+
+### `cynth.on(event, fn)`
+
+Subscribe to one of the script lifecycle events.
+
+<ParamField path="event" type="string" required>
+  `"frame"`, `"tick"`, or `"unload"`.
+</ParamField>
+
+<ParamField path="fn" type="function" required>
+  Callback. Argument depends on the event (see below).
+</ParamField>
+
+<ResponseField name="returns" type="cynth.listener">
+  A listener handle with method `:cancel()` to unsubscribe.
+</ResponseField>
+
+| Event | Callback signature | When it runs |
+| --- | --- | --- |
+| `"frame"` | `fn(dt: number)` | Every frame the game renders. **Only time the `canvas` can draw.** |
+| `"tick"` | `fn(cmd: cynth.command)` | Once per outgoing usercmd, on the game thread. |
+| `"unload"` | `fn()` | When the script is unloaded. Not called if an error killed the script. |
+
+```lua
+local paint = cynth.on("frame", function(dt)
+    -- draw stuff
+end)
+
+-- Later:
+paint:cancel()
+```
+
+<Warning>
+  Each `(script, event)` pair can have at most **64** live listeners, and
+  **1024** added-ever (cancelled ones count). Don't register one per frame.
+</Warning>
+
+### `cynth.sound(path, volume?)`
+
+Play an engine sound.
+
+<ParamField path="path" type="string" required>
+  Sound path under `sounds/`. `.vsnd` and `.vsnd_c` extensions are optional.
+</ParamField>
+
+<ParamField path="volume" type="number" default="100">
+  0–100.
+</ParamField>
+
+<ResponseField name="returns" type="boolean">
+  `true` if queued, `false` if the rate limit (8 concurrent + 8/s) is spent.
+</ResponseField>
+
+```lua
+cynth.sound("ui/panorama/popup_reveal_01", 70)
+```
+
+### `cynth.chat(text, colour?)`
+
+Write a local chat line as `cynth » text`. Only you see it.
+
+<ParamField path="text" type="string" required>
+  Message to show. Empty string returns `false`.
+</ParamField>
+
+<ParamField path="colour" type="integer">
+  Packed `0xRRGGBBAA` colour for the message.
+</ParamField>
+
+<ResponseField name="returns" type="boolean">
+  `true` on success, `false` if the rate limit (8 concurrent + 4/s) is spent
+  or `text` is empty.
+</ResponseField>
+
+```lua
+cynth.chat("hello", colour.hex("#C084FC"))
+```
+
+## Listener userdata
+
+`cynth.on` returns a `cynth.listener`.
+
+| Member | Description |
+| --- | --- |
+| `listener:cancel()` | Unsubscribe. Safe to call twice. |
+| `tostring(listener)` | `"cynth listener (<event>)"` or `"cynth listener (<event>, cancelled)"` |

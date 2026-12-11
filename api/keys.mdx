@@ -1,0 +1,90 @@
+---
+title: "keys"
+description: "Keyboard and mouse state, with edge detection."
+---
+
+Query the keyboard/mouse. Edges are sampled against the previous frame, so
+these work naturally inside a `"frame"` listener.
+
+## Functions
+
+### `keys.down(key)`
+
+<ResponseField name="returns" type="boolean">
+  `true` if `key` is held right now, respecting game focus and chat.
+</ResponseField>
+
+### `keys.pressed(key)`
+
+<ResponseField name="returns" type="boolean">
+  Rising edge: not down last frame, down this frame.
+</ResponseField>
+
+### `keys.released(key)`
+
+<ResponseField name="returns" type="boolean">
+  Falling edge: down last frame, not down this frame.
+</ResponseField>
+
+### `keys.name(key)`
+
+<ParamField path="key" type="string | integer" required />
+
+<ResponseField name="returns" type="string">
+  Uppercase display name, e.g. `"MOUSE5"`, `"SPACE"`, `"A"`.
+</ResponseField>
+
+### `keys.typing()`
+
+<ResponseField name="returns" type="boolean">
+  `true` while chat or the game console is open — a good guard before you
+  check keys for your own hotkeys.
+</ResponseField>
+
+### `keys.cursor()`
+
+<ResponseField name="returns" type="x, y: number">
+  Mouse position in screen pixels.
+</ResponseField>
+
+## Accepted key values
+
+A `key` argument is either a Windows virtual-key code (`1–255`) or one of
+these names (case-insensitive):
+
+### Letters & digits
+
+`a`..`z`, `0`..`9`
+
+### Function keys
+
+`f1`..`f24`
+
+### Mouse
+
+`mouse1`, `mouse2`, `mouse3`, `mouse4`, `mouse5`
+
+### Named
+
+`space`, `enter`, `tab`, `escape`, `backspace`, `shift`, `ctrl`, `alt`,
+`lshift`, `rshift`, `lctrl`, `rctrl`, `lalt`, `ralt`, `capslock`, `insert`,
+`delete`, `home`, `end`, `pageup`, `pagedown`, `up`, `down`, `left`, `right`
+
+### Numpad
+
+`num0`..`num9`, `add`, `subtract`, `multiply`, `divide`, `decimal`,
+`numlock`, `scrolllock`, `pause`
+
+### Punctuation
+
+`semicolon`, `plus`, `comma`, `minus`, `period`, `slash`, `tilde`,
+`lbracket`, `backslash`, `rbracket`, `quote`
+
+```lua
+cynth.on("frame", function()
+    if keys.typing() then return end
+    if keys.pressed("mouse5") then
+        cynth.chat("mouse5 clicked")
+    end
+end)
+```

@@ -1,0 +1,76 @@
+---
+title: "Sandbox & limits"
+description: "What's removed from Lua's standard library, what's capped, and why."
+---
+
+cynth runs scripts in a sandboxed Lua 5.4 state. The host is a game anti-cheat
+environment, so some stdlib surface is removed and all hot paths have hard
+limits.
+
+## Standard library
+
+| Available | Removed |
+| --- | --- |
+| `_G`, `coroutine`, `table`, `string`, `math`, `utf8` | `io`, `package`, `debug` |
+| `os.clock`, `os.date`, `os.difftime`, `os.time` | the rest of `os` |
+| `print`, `warn` (routed to the game console) | `dofile`, `loadfile` |
+| `load` (text-only) | `string.dump` |
+| `require` (from `C:\cynth\lua\lib\`, text-only) | arbitrary file I/O |
+| `setmetatable` (but refuses `__gc` metatables) | native `setmetatable` with finalizers |
+
+Finalizers on Lua-created userdata are unavailable.
+
+## Time budgets (per call, per script)
+
+| Phase | Budget |
+| --- | --- |
+| `cynth.on("frame", fn)` | 100 ms |
+| `cynth.on("tick", fn)` | 25 ms |
+| `game.on(event, fn)` | 25 ms |
+| `group:button(..., fn)` click | 500 ms |
+| `cynth.on("unload", fn)` | 500 ms |
+| `menu.design` parts combined | 40 ms per frame |
+
+Exceeding a budget stops the script with an error.
+
+## Canvas caps (per frame)
+
+- **20000** shapes drawn.
+- **4096** points in a single path.
+- **1024** bytes per text draw.
+- **32** nested clip rects.
+
+## Menu caps
+
+- **8** script tabs globally (across all scripts).
+- **12** groups per tab.
+- **64** controls per group, **256** controls per script.
+- **64** options per `choice`/`choices`.
+- Textbox value **1–255** characters.
+- Slider decimals **0–6** (0 = integer slider).
+
+## Rate limits
+
+- `cynth.sound` — 8 at once, +8/s refill.
+- `cynth.chat` — 8 at once, +4/s refill.
+- When exceeded, the call returns `false` and no sound/line is produced.
+
+## Event listener caps
+
+- **64** live listeners per `(script, event)`.
+- **1024** listeners ever added per `(script, event)` (cancelled ones count).
+- **64** distinct `game.on` event names globally.
+
+## Store caps
+
+- **1 MB** per script, stored at `C:\cynth\lua\data\<script>.dat`.
+- Keys up to **128 bytes**.
+- Values: booleans, numbers, strings, and tables of these (nested up to **16** deep).
+- Write is debounced ~1 s after the last change.
+
+## Why so strict
+
+The script runs on the same thread as the cheat and the game. A badly written
+`cynth.on("frame", ...)` can stall the game's render loop; a runaway `tick`
+listener can stall usercmd simulation. Limits bound damage from mistakes and
+from scripts you didn't write yourself.

@@ -1,8 +1,58 @@
 ---
 title: "Your first script"
-description: "A short walkthrough: drawing text, hooking paint, reading the local player."
+description: "A short walkthrough: draw something, hook an event, read the local player."
 ---
 
-<Note>
-  Filled in once the Lua API surface is finalized.
-</Note>
+Save this as `C:\cynth\lua\hello.lua`, then load it from **Settings → Lua**.
+
+```lua hello.lua
+-- 1. A toggle in the menu.
+local tab   = menu.tab("Scripts")
+local group = tab:group("Hello")
+local on    = group:toggle("Show hello", true)
+local hue   = group:colour("Colour", colour(192, 132, 252, 255))
+
+-- 2. Draw every frame while the toggle is on.
+cynth.on("frame", function(dt)
+    if not on.value then return end
+
+    local me = game.me()
+    if not me or not me.alive then return end
+
+    local w, h = canvas.size()
+    canvas.text(w * 0.5, h * 0.5, "hello, " .. me.name, hue.value, {
+        align = "centre", size = 18, shadow = true,
+    })
+end)
+
+-- 3. Say something on kill.
+game.on("player_death", function(e)
+    local attacker = e:player("attacker")
+    if attacker and attacker.me then
+        cynth.chat("gg " .. (e:player("userid") and e:player("userid").name or ""))
+    end
+end)
+
+-- 4. Clean up when the script is unloaded (optional).
+cynth.on("unload", function()
+    cynth.chat("hello.lua unloaded")
+end)
+```
+
+## What's happening
+
+- `menu.tab(...)` adds a **Scripts** tab to the menu. `tab:group(...)` adds a
+  group inside it. Both are shared by name across scripts — you can split a UI
+  across multiple files.
+- `cynth.on("frame", fn)` runs every frame. The canvas can only draw inside a
+  `"frame"` listener.
+- `game.on("player_death", fn)` subscribes to the CS2 engine event. Any event
+  the game emits is accepted.
+- `canvas.text(...)` takes `(x, y, text, colour, style?)`. `colour` is a packed
+  `0xRRGGBBAA` integer — build one with `colour(r, g, b, a)` or
+  `colour.hex("#C084FC")`.
+
+## Next
+
+- [Sandbox & limits](/guides/sandbox) — what's removed from stdlib and what's capped.
+- [API reference](/api/overview) — every namespace and function.

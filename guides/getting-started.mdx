@@ -1,36 +1,48 @@
 ---
 title: "Install a script"
-description: "Where scripts live on disk and how to load one through the menu."
+description: "Where scripts live on disk and how to load one from the menu."
 ---
 
+## Scripts folder
+
+Drop any `.lua` file into:
+
+```
+C:\cynth\lua\
+```
+
+The folder is created automatically the first time cynth loads. From the menu
+you can also open it directly (see below).
+
+Related subfolders cynth uses:
+
+| Path | What's there |
+| --- | --- |
+| `C:\cynth\lua\` | Your scripts. |
+| `C:\cynth\lua\lib\` | Modules you `require("name")`. |
+| `C:\cynth\lua\data\` | Per-script saved values (`store`). |
+
+## Loading a script from the menu
+
+1. Open the cynth menu.
+2. Go to **Settings → Lua**.
+3. The list shows every `.lua` file in `C:\cynth\lua\`.
+4. **Double-click** a script to load it. Double-click again to unload.
+5. Use **Reload script** after editing to pick up changes.
+6. **Open folder** opens `C:\cynth\lua\` in Explorer and refreshes the list.
+
 <Note>
-  This page is a placeholder — the exact disk path and menu location will be
-  filled in once the Lua subsystem is mapped.
+  Scripts are text-only — bytecode and compiled chunks are refused. Save
+  `.lua` files as plain UTF-8 text.
 </Note>
 
-## 1. Scripts folder
+## Where output goes
 
-Scripts live under:
+`print(...)` and `warn(...)` write to the game's developer console. Runtime
+errors are printed there too, with a trace. Nothing script-side writes to log
+files on disk.
 
-```
-C:\cynth\scripts\
-```
-
-Drop any `.lua` file here and it will appear in the menu's Scripts tab.
-
-## 2. Loading a script
-
-1. Open the menu (default: `Insert`).
-2. Go to **Misc → Scripts**.
-3. Tick the script you want to run.
-
-Scripts are hot-reloadable — save the file and it reloads automatically.
-
-## 3. Your first script
-
-```lua
--- Prints "hello from cynth" every frame (don't actually do this).
-events.on("paint", function()
-    render.text(10, 10, "hello from cynth")
-end)
-```
+<Tip>
+  Open the developer console with `` ` `` (backtick) in-game. If it doesn't
+  open, enable it from **Settings → Game Settings → Enable Developer Console**.
+</Tip>

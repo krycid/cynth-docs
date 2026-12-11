@@ -1,0 +1,112 @@
+---
+title: "colour"
+description: "Build and transform packed 0xRRGGBBAA colours."
+---
+
+Colours in cynth are packed into a single integer: `0xRRGGBBAA`. `colour` is
+both a function (call it to pack channels) and a namespace of helpers.
+
+<Tip>
+  Both `colour` and `color` are accepted everywhere this page mentions a
+  colour argument — the API itself uses the British spelling consistently.
+</Tip>
+
+## Call signature
+
+### `colour(r, g, b, a?)`
+
+<ParamField path="r, g, b" type="integer" required>
+  0–255.
+</ParamField>
+
+<ParamField path="a" type="integer" default="255">
+  0–255 alpha.
+</ParamField>
+
+<ResponseField name="returns" type="integer">
+  `0xRRGGBBAA`.
+</ResponseField>
+
+```lua
+local purple = colour(192, 132, 252)       -- opaque
+local faded  = colour(192, 132, 252, 128)  -- 50%
+```
+
+## Functions
+
+### `colour.hex(text)`
+
+Parse a hex string. Accepts `"#rrggbb"`, `"rrggbb"`, `"#rrggbbaa"`,
+`"rrggbbaa"`.
+
+```lua
+colour.hex("#C084FC")    -- 0xC084FCFF
+colour.hex("c084fccc")   -- 0xC084FCCC
+```
+
+### `colour.hsv(h, s, v, a?)`
+
+<ParamField path="h" type="number" required>
+  Hue in **degrees**. Wraps around (`-30` == `330`).
+</ParamField>
+
+<ParamField path="s" type="number" required>
+  Saturation 0–1.
+</ParamField>
+
+<ParamField path="v" type="number" required>
+  Value 0–1.
+</ParamField>
+
+<ParamField path="a" type="integer" default="255">
+  Alpha 0–255.
+</ParamField>
+
+```lua
+-- A slow rainbow:
+cynth.on("frame", function()
+    local hue = (cynth.time() * 60) % 360
+    local c = colour.hsv(hue, 0.7, 1)
+    canvas.text(10, 10, "rainbow", c)
+end)
+```
+
+### `colour.parts(c)`
+
+<ParamField path="c" type="integer" required>
+  Packed colour.
+</ParamField>
+
+<ResponseField name="returns" type="r, g, b, a: integer">
+  Four integers 0–255.
+</ResponseField>
+
+```lua
+local r, g, b, a = colour.parts(0xC084FCFF)
+```
+
+### `colour.alpha(c, a)`
+
+Return `c` with alpha replaced by `a`.
+
+<ParamField path="c" type="integer" required />
+<ParamField path="a" type="number" required>
+  0–255. Non-integer values are clamped and rounded.
+</ParamField>
+
+```lua
+local dim = colour.alpha(colour.hex("#C084FC"), 80)
+```
+
+### `colour.mix(a, b, t)`
+
+Linear blend per channel.
+
+<ParamField path="a, b" type="integer" required />
+<ParamField path="t" type="number" required>
+  0–1. 0 returns `a`, 1 returns `b`.
+</ParamField>
+
+```lua
+local mid = colour.mix(colour.hex("#000"), colour.hex("#C084FC"), 0.5)
+```

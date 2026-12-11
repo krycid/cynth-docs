@@ -1,8 +1,66 @@
 ---
 title: "API overview"
-description: "All Lua namespaces exposed by cynth."
+description: "A tour of every namespace cynth exposes to Lua."
 ---
 
-<Note>
-  Filled in once the Lua API surface is finalized.
-</Note>
+cynth exposes **10** top-level namespaces plus a few globals. The surface is
+small on purpose — everything you need, nothing you don't.
+
+## Namespaces
+
+<CardGroup cols={2}>
+  <Card title="cynth" icon="code" href="/api/cynth">
+    Event listeners, metadata, chat, sound.
+  </Card>
+  <Card title="colour" icon="palette" href="/api/colour">
+    Build and transform packed `0xRRGGBBAA` colours.
+  </Card>
+  <Card title="canvas" icon="paintbrush" href="/api/canvas">
+    Draw text, shapes, fonts, images every frame.
+  </Card>
+  <Card title="menu" icon="sliders" href="/api/menu">
+    Add tabs, groups, and controls to the cheat's menu.
+  </Card>
+  <Card title="game" icon="gamepad" href="/api/game">
+    Local player, teammates, enemies, commands, events.
+  </Card>
+  <Card title="keys" icon="keyboard" href="/api/keys">
+    Keyboard and mouse state, with edge detection.
+  </Card>
+  <Card title="store" icon="database" href="/api/store">
+    Per-script on-disk key-value storage.
+  </Card>
+  <Card title="require" icon="box-open" href="/api/require">
+    Load shared modules from `C:\cynth\lua\lib\`.
+  </Card>
+</CardGroup>
+
+## Globals
+
+| Name | What it is |
+| --- | --- |
+| `print(...)`, `warn(...)` | Print to the game's developer console. |
+| `load(text)` | Compile a Lua chunk from source text only. Bytecode is refused. |
+| `require("name.path")` | Load a module from `C:\cynth\lua\lib\name\path.lua`. |
+| `setmetatable(t, mt)` | Standard, but `__gc` finalizer metatables are refused. |
+
+## Userdata types you'll see
+
+| Type | Where it comes from | Short-lived? |
+| --- | --- | --- |
+| `cynth.listener`, `cynth.game_listener` | `cynth.on`, `game.on` return values | No, until `:cancel()`. |
+| `cynth.tab`, `cynth.group`, `cynth.element` | `menu.tab`, `tab:group`, `group:*` | No. |
+| `cynth.player` | `game.me`, `game.players` | No. |
+| `cynth.command` | `cynth.on("tick", fn)` argument | **Yes — only valid inside the callback.** |
+| `cynth.event` | `game.on(name, fn)` argument | **Yes — only valid inside the callback.** |
+| `cynth.font`, `cynth.picture` | `canvas.font`, `canvas.picture` | No. |
+| `cynth.menu_part` | `menu.design` part callback argument | **Yes — only valid inside that callback.** |
+
+## Sandbox at a glance
+
+- Lua 5.4, text-only. `io`, `package`, `debug`, most of `os`, `string.dump`
+  are removed.
+- Each callback has a time budget (frame 100 ms, tick 25 ms, event 25 ms, etc.).
+- The canvas can only draw inside a `"frame"` listener or a `menu.design` part.
+
+See [Sandbox & limits](/guides/sandbox) for the full list.

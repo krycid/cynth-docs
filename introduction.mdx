@@ -1,36 +1,49 @@
 ---
 title: "Introduction"
-description: "Welcome to the cynth Lua API documentation."
+description: "Welcome to the cynth Lua API — Lua 5.4 scripting embedded in the cheat."
 ---
 
-cynth exposes a Lua scripting API that lets you extend the cheat at runtime —
-draw your own ESP, hook events, read game state, and ship custom behavior
-without a rebuild.
+cynth embeds **Lua 5.4** and exposes a sandboxed scripting API. From a script
+you can draw your own ESP, hook game events, read live player state, add
+controls to the menu, play sounds, and store your own settings on disk — all
+without rebuilding the cheat.
 
-## What you can do
+## Highlights
 
 <CardGroup cols={2}>
   <Card title="Draw" icon="paintbrush">
-    Custom ESP, HUD elements, and overlays via the render namespace.
+    Full 2D canvas: text, shapes, gradients, fonts, images.
   </Card>
   <Card title="Hook events" icon="bolt">
-    Run code on paint, player death, round start, and more.
+    `frame`, `tick`, `unload`, and every CS2 game event by name.
   </Card>
   <Card title="Read game state" icon="eye">
-    Access players, entities, weapons, and local client data.
+    Local player, teammates, enemies, spectators, origin, bones, velocity.
   </Card>
-  <Card title="Build features" icon="wand-magic-sparkles">
-    Prototype anything from a chat bot to a full visual rework.
+  <Card title="Extend the menu" icon="sliders">
+    Add your own tabs, groups, toggles, sliders, colour pickers, and hotkeys.
+  </Card>
+  <Card title="Persist data" icon="database">
+    Per-script key-value store, saved to disk, up to 1 MB per script.
+  </Card>
+  <Card title="Rebrand the menu" icon="wand-magic-sparkles">
+    Ship a full `menu.design` and repaint every control.
   </Card>
 </CardGroup>
 
 ## Next steps
 
 <CardGroup cols={2}>
-  <Card title="Install & run a script" icon="rocket" href="/guides/getting-started">
-    Where scripts live on disk and how to load one through the menu.
+  <Card title="Install a script" icon="folder" href="/guides/getting-started">
+    Where scripts live and how to load one from the menu.
+  </Card>
+  <Card title="Your first script" icon="play" href="/guides/your-first-script">
+    A short walkthrough: draw something, hook an event, read the local player.
   </Card>
   <Card title="API reference" icon="book" href="/api/overview">
     Every namespace, function, and callback.
+  </Card>
+  <Card title="Sandbox & limits" icon="shield" href="/guides/sandbox">
+    What's removed from stdlib, what's capped, and why.
   </Card>
 </CardGroup>

@@ -1,0 +1,190 @@
+---
+title: "game"
+description: "Local player, teammates, enemies, user commands, and game events."
+---
+
+Access live game state. All fields are a snapshot of the last frame — a
+player that dropped out of your PVS reads `valid = false` and the rest `nil`.
+
+## Functions
+
+### `game.in_match()`
+
+<ResponseField name="returns" type="boolean">
+  `true` if you're currently in a round.
+</ResponseField>
+
+### `game.map()`
+
+<ResponseField name="returns" type="string">
+  Current map, e.g. `"de_mirage"`. Empty string outside a match.
+</ResponseField>
+
+### `game.time()`
+
+<ResponseField name="returns" type="number | nil">
+  Server time in seconds.
+</ResponseField>
+
+### `game.tick()`
+
+<ResponseField name="returns" type="integer | nil">
+  Current server tick.
+</ResponseField>
+
+### `game.to_screen(x, y, z)`
+
+<ResponseField name="returns" type="x, y: number | nil">
+  Screen position, or `nil` if the world point is behind the camera.
+</ResponseField>
+
+### `game.me()`
+
+<ResponseField name="returns" type="cynth.player | nil">
+  Your local player, or `nil` if you don't have one yet.
+</ResponseField>
+
+### `game.players()`
+
+<ResponseField name="returns" type="{cynth.player,...}">
+  Every other **alive** player. A fresh table each call.
+</ResponseField>
+
+### `game.spectators()`
+
+<ResponseField name="returns" type="{spectator,...}">
+  People currently watching, each as a plain table.
+</ResponseField>
+
+**Spectator table fields**
+
+| Key | Type | |
+| --- | --- | --- |
+| `name` | string | |
+| `target` | string \| nil | Who they're watching, if anyone. |
+| `watching_me` | boolean | |
+| `team` | integer | |
+| `steam_id` | string \| nil | |
+
+### `game.on(name, fn)`
+
+Subscribe to any CS2 engine event by name.
+
+<ParamField path="name" type="string" required>
+  Letters, digits, `_` only. Up to 63 bytes. Examples: `"player_death"`,
+  `"player_hurt"`, `"bomb_planted"`, `"round_end"`.
+</ParamField>
+
+<ParamField path="fn" type="function" required>
+  `fn(event: cynth.event)`. 25 ms budget per call.
+</ParamField>
+
+<ResponseField name="returns" type="cynth.game_listener">
+  Handle with `:cancel()`.
+</ResponseField>
+
+<Warning>
+  **64** live listeners per `(script, event)`, **1024** added-ever, **64**
+  distinct event names globally across all scripts.
+</Warning>
+
+## Player userdata (`cynth.player`)
+
+Supports `==` by identity. Stale after a round change — re-fetch each frame.
+
+### Fields (all read-only)
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `valid` | boolean | `false` for a player that dropped out of your snapshot. |
+| `me` | boolean | Is this you? |
+| `name` | string | |
+| `team` | integer | 2 = T, 3 = CT. |
+| `health` | integer | |
+| `max_health` | integer | |
+| `alive` | boolean | |
+| `armour` | integer | |
+| `helmet` | boolean | |
+| `defuser` | boolean | Has a defuse kit. |
+| `weapon` | string | Current weapon short name. |
+| `ammo` | integer \| nil | Rounds in the magazine. |
+| `max_ammo` | integer \| nil | Magazine capacity. |
+| `money` | integer | |
+| `ping` | integer | ms. |
+| `distance` | number | metres from you (0 for yourself). |
+| `enemy` | boolean | |
+| `scoped` | boolean | |
+| `flashed` | boolean | |
+| `defusing` | boolean | |
+| `bomb` | boolean | Carrying the C4. |
+| `steam_id` | string \| nil | `nil` for bots. |
+| `on_ground` | boolean | **You only.** |
+| `speed` | number | **You only.** |
+
+### Methods
+
+- `player:origin() -> x, y, z | nil`
+- `player:bone(i) -> x, y, z | nil` — `i` 0–31 (game bone index).
+- `player:box() -> x1, y1, x2, y2 | nil` — screen AABB of the collision box (floored).
+- `player:velocity() -> x, y, z | nil` — **you only.**
+- `player:eyes() -> x, y, z | nil` — **you only.**
+
+## Command userdata (`cynth.command`)
+
+Argument to a `"tick"` listener. **Only valid inside the call** — storing it
+in a Lua variable for later use raises an error on access.
+
+### Fields
+
+| Field | Access | Type | Notes |
+| --- | --- | --- | --- |
+| `number` | read | integer | |
+| `forward` | r/w | number | −1..1. Move buttons auto-synced on write. |
+| `left` | r/w | number | −1..1. Move buttons auto-synced on write. |
+| `pitch` | r/w | number | −89..89 degrees. Carried through subtick steps. |
+| `yaw` | r/w | number | Wrapped to (−180, 180]. |
+| `on_ground` | read | boolean \| nil | From tick-open state. |
+| `speed` | read | number \| nil | From tick-open state. |
+
+### Methods
+
+| Method | What it does |
+| --- | --- |
+| `cmd:held(button) -> boolean` | Is the button down? |
+| `cmd:press(button)` | Press the button this tick. |
+| `cmd:release(button)` | Release the button this tick. |
+| `cmd:velocity() -> x, y, z \| nil` | Your velocity at tick open. |
+| `cmd:origin() -> x, y, z \| nil` | Your origin at tick open. |
+
+**Buttons**: `"attack"`, `"attack2"`, `"jump"`, `"duck"`, `"forward"`,
+`"back"`, `"left"`, `"right"`, `"reload"`, `"walk"`.
+
+## Event userdata (`cynth.event`)
+
+Argument to a `game.on` callback. **Only valid inside the call.**
+
+### Fields
+
+- `name: string` — read-only.
+
+### Methods
+
+Query one field at a time, with the type you expect:
+
+| Method | Returns |
+| --- | --- |
+| `event:int(field) -> integer` | Integer field. |
+| `event:float(field) -> number` | Float field. |
+| `event:bool(field) -> boolean` | Boolean field. |
+| `event:text(field) -> string` | String field. |
+| `event:player(field) -> {name, team, me, enemy, player} \| nil` | Resolves a userid to a player snapshot. |
+
+```lua
+game.on("player_death", function(e)
+    local victim   = e:player("userid")
+    local attacker = e:player("attacker")
+    if attacker and attacker.me and victim and not victim.me then
+        cynth.chat("killed " .. victim.name)
+    end
+end)
+```

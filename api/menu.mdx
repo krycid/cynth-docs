@@ -1,0 +1,228 @@
+---
+title: "menu"
+description: "Add tabs, groups, and controls to the cheat's menu."
+---
+
+The `menu` namespace lets you add your own tabs and controls, read the user's
+accent colour, and (optionally) restyle every menu widget.
+
+## Functions
+
+### `menu.tab(name)`
+
+Get-or-create a tab.
+
+<ParamField path="name" type="string" required>
+  Display name. Tabs with the same name are **shared across scripts** — you can
+  split one UI across multiple files.
+</ParamField>
+
+<ResponseField name="returns" type="cynth.tab" />
+
+<Warning>
+  Reserved names: `Combat`, `Visuals`, `Skins`, `Misc`, `Settings`. Script
+  tabs can't collide with the cheat's own. **8** script tabs globally.
+</Warning>
+
+### `menu.accent()`
+
+<ResponseField name="returns" type="integer">
+  The user's (or current design's) accent colour, packed `0xRRGGBBAA`.
+</ResponseField>
+
+### `menu.design(table | nil)`
+
+Install (or clear, with `nil`) this script's menu design. See
+[Design](#design) below.
+
+## Tab
+
+A `cynth.tab` userdata. Field: `name: string`.
+
+### `tab:group(name)`
+
+Get-or-create a group inside the tab. Groups with the same name in the same
+tab are shared across scripts.
+
+<ResponseField name="returns" type="cynth.group" />
+
+<Warning>
+  **12** groups per tab.
+</Warning>
+
+## Group controls
+
+A `cynth.group` userdata. Field: `name: string`. Each `group:*` call returns
+a `cynth.element` userdata.
+
+<Warning>
+  **64** controls per group, **256** controls per script.
+</Warning>
+
+### `group:toggle(label, on?)`
+
+### `group:slider(label, min, max, value?, decimals?, unit?)`
+
+<ParamField path="decimals" type="integer" default="0">
+  0–6. `0` makes the slider integer-valued.
+</ParamField>
+
+<ParamField path="unit" type="string">
+  Suffix shown next to the value (up to 12 bytes), e.g. `" %"` or `" ms"`.
+</ParamField>
+
+### `group:choice(label, options, picked?)`
+
+<ParamField path="options" type="{string,...}" required>
+  1–**64** entries, non-empty and unique.
+</ParamField>
+
+<ParamField path="picked" type="string | integer">
+  Option text, or 1-based index.
+</ParamField>
+
+### `group:choices(label, options, picked?)`
+
+Multi-select. `picked` is a table of texts or indexes.
+
+### `group:colour(label, colour?)`
+
+<ParamField path="colour" type="integer" default="0xFFFFFFFF">
+  Initial colour.
+</ParamField>
+
+### `group:textbox(label, text?, length?)`
+
+<ParamField path="length" type="integer" default="64">
+  Max characters, **1–255**.
+</ParamField>
+
+### `group:button(label, fn)`
+
+Clicking runs `fn()` at the **start of the next frame** (not inline). The
+callback has a 500 ms budget.
+
+### `group:label(text)`
+
+Static text. Up to 128 bytes.
+
+### `group:hotkey(label, key?, mode?)`
+
+<ParamField path="key" type="string | integer">
+  Initial binding. See `keys.name` for the accepted names.
+</ParamField>
+
+<ParamField path="mode" type='"always" | "hold" | "toggle"' default='"hold"' />
+
+## Element
+
+Every control returns a `cynth.element`. Common members:
+
+| Member | Access | Type | Notes |
+| --- | --- | --- | --- |
+| `value` | read/write | per kind | See below. |
+| `visible` | read/write | boolean | Hide the row without removing it. |
+| `label` | read | string | |
+| `kind` | read | string | `"toggle" \| "slider" \| "choice" \| "choices" \| "colour" \| "textbox" \| "button" \| "label" \| "hotkey"` |
+
+**Value types per kind**
+
+| kind | `value` |
+| --- | --- |
+| `toggle` | `boolean` |
+| `slider` | `number` (integer if `decimals == 0`) |
+| `choice` | `string` (the picked option). Also `index: integer` (1-based, r/w). |
+| `choices` | `{string,...}`. Method `elem:has(option) -> boolean`. |
+| `colour` | `integer` (packed) |
+| `textbox` | `string` |
+| `label` | `string` |
+| `hotkey` | `boolean` (settable only in `"toggle"` mode). Also `key: string\|nil` (r/w) and `mode: string` (r/w). |
+| `button` | not settable; reading returns `nil`. |
+
+```lua
+local tab   = menu.tab("Scripts")
+local g     = tab:group("Demo")
+local on    = g:toggle("Enabled", true)
+local size  = g:slider("Size", 1, 40, 12, 0, " px")
+local tint  = g:colour("Tint", colour.hex("#C084FC"))
+local pick  = g:choice("Mode", { "off", "friendly", "all" }, "friendly")
+local bind  = g:hotkey("Toggle bind", "mouse5", "toggle")
+
+cynth.on("frame", function()
+    if not on.value then return end
+    canvas.text(10, 10, "mode = " .. pick.value, tint.value, { size = size.value })
+end)
+```
+
+## Design
+
+<Note>
+  `menu.design` replaces how cynth renders its own menu. Use only when you
+  want to completely re-skin the cheat. Design code shares a 40 ms-per-frame
+  budget across all parts.
+</Note>
+
+Pass a table to `menu.design` whose keys describe layout, palette, and
+per-part render functions. Minimal shape:
+
+```lua
+menu.design({
+    name    = "My Theme",
+    palette = { accent = colour.hex("#C084FC") },
+    layout  = { tabs = "side", font = "smooth" },
+
+    -- Every menu part is a function receiving a cynth.menu_part.
+    checkbox = function(p)
+        canvas.rect_fill(p.bx, p.by, p.bw, p.bh, p.on and p.colours.accent or 0x00000080, 4)
+        canvas.text(p.bx + p.bw + 6, p.by, p.label, 0xFFFFFFFF, { size = 12 })
+    end,
+})
+```
+
+Part names you can override: `window`, `title`, `tab`, `subtabs`, `subtab`,
+`group`, `checkbox`, `slider`, `combo`, `list`, `list_item`, `button`,
+`textbox`, `keybind`, `swatch`, `gear`, `popup`, `label`, `heading`, `frame`,
+`overlay`, `overlay_title`, `overlay_row`, `overlay_bar`, `overlay_text`,
+`media`.
+
+### Layout keys
+
+| Key | Type | |
+| --- | --- | --- |
+| `tabs` | `"title" \| "row" \| "side"` | Tab placement. |
+| `font` | `"smooth" \| "sharp" \| cynth.font` | Global font. |
+| `tab_pad`, `tab_gap`, `tab_min` | number | |
+| `group_drop`, `group_clip`, `group_rows` | mixed | |
+| `window_rounding` | number | |
+| `lowercase` | boolean | Lowercase all labels. |
+| `bold_font` | boolean | |
+| `font_size` | number | |
+| `animations` | boolean | |
+
+Sub-tables: `window { w, h, rounding, shadow }`,
+`side { x, y, w, h, time, rest, single }`,
+`search { x, y, w, h, pad }`,
+`content { x, y, w, h, gap }`,
+`group { margin, pad, width, drop, clip, rows }`,
+`rows { check, check_gap, frame, gap, label, after_check, slider, slider_bar, slider_bar_h }`,
+`list { row, offset, pad = {x, y}, spacing = {x, y} }`,
+`media { w, h, button = { x, y, w, h } }`.
+
+### Palette keys
+
+`window_top`, `window_bottom`, `panel_top`, `panel_bottom`, `border`,
+`border_inner`, `text`, `accent`.
+
+### Part callback argument (`cynth.menu_part`)
+
+Readable fields inside a part function:
+
+`part`, `x`, `y`, `w`, `h`, `bx`, `by`, `bw`, `bh`, `room`, `label`, `text`,
+`value`, `hover`, `on`, `hovered`, `held`, `open`, `active`, `warn`, `multi`,
+`panel`, `pill`, `index`, `count`, `icon`, `colours`, `alpha`.
+
+For the `media` part, additionally: `elapsed`, `duration`, `levels`, and a
+method `elem:artwork(x, y, w, h, rounding?, tint?) -> boolean`.
+
+Not every field is meaningful for every part — unused fields read as `nil` or
+`0`.

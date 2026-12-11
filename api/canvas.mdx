@@ -1,0 +1,236 @@
+---
+title: "canvas"
+description: "Draw text, shapes, fonts, and images every frame."
+---
+
+The 2D drawing surface. The `canvas` can only draw inside a
+`cynth.on("frame", fn)` callback, or inside a `menu.design` part callback.
+Calls outside of a draw context raise an error.
+
+## Setup
+
+### `canvas.size()`
+
+<ResponseField name="returns" type="w, h: number">
+  Display width and height.
+</ResponseField>
+
+### `canvas.shapes(way)`
+
+Pick the shape renderer.
+
+<ParamField path="way" type='"classic" | "fine"' default='"classic"'>
+  `"classic"` uses cynth's existing ImGui renderer. `"fine"` uses the newer
+  renderer with subpixel smoothing. The choice is per-script.
+</ParamField>
+
+## Text
+
+### `canvas.measure(text, style?)`
+
+Measure `text` with the given style, without drawing.
+
+<ResponseField name="returns" type="w, h: number">
+  Width and height in pixels.
+</ResponseField>
+
+### `canvas.text(x, y, text, colour, style?)`
+
+<ParamField path="x, y" type="number" required>
+  Top-left anchor (or centred horizontally if `style.align = "centre"`).
+</ParamField>
+
+<ParamField path="text" type="string" required>
+  Up to **1024 bytes** per call.
+</ParamField>
+
+<ParamField path="colour" type="integer" required>
+  Packed `0xRRGGBBAA`.
+</ParamField>
+
+<ParamField path="style" type="table">
+  Optional style keys below.
+</ParamField>
+
+**Style keys**
+
+| Key | Type | Notes |
+| --- | --- | --- |
+| `size` | number | 6–128, default 13. |
+| `bold` | boolean | Use the bold variant. |
+| `align` | string | `"left"` (default), `"centre"`/`"center"`, `"right"`. |
+| `shadow` | boolean | 1-pixel black drop shadow. |
+| `outline` | boolean | 1-pixel black outline around the glyphs. |
+| `smooth` | boolean | Enable subpixel rendering for this draw. |
+| `icons` | boolean | Allow FontAwesome icon codepoints. |
+| `font` | `cynth.font` | Use a custom font loaded with `canvas.font`. |
+| `exact` | boolean | Skip the usual pixel-snap. |
+
+```lua
+canvas.text(10, 10, "hello", colour.hex("#C084FC"), {
+    size = 20, bold = true, shadow = true,
+})
+```
+
+## Clipping
+
+### `canvas.clip(x, y, w, h)`
+
+Push a clip rectangle. Nest up to **32** deep. Drawn shapes are intersected
+with every clip currently on the stack.
+
+### `canvas.unclip()`
+
+Pop one clip that the current listener/part pushed.
+
+## Paths
+
+Build a polyline or convex polygon then stroke or fill it.
+
+### `canvas.path_to(x, y)`
+
+Add a point. Up to **4096** points per path.
+
+### `canvas.curve_to(c1x, c1y, c2x, c2y, x, y, segments?)`
+
+Cubic Bezier from the last point to `(x, y)`.
+
+<ParamField path="segments" type="integer" default="sensible">
+  Number of straight segments the curve is tessellated into.
+</ParamField>
+
+### `canvas.stroke(colour, thickness?, closed?)`
+
+Draw and clear the current path as a polyline.
+
+### `canvas.fill_path(colour)`
+
+Fill the current path as a **convex** polygon and clear it.
+
+## Shapes
+
+All shape calls take a packed `colour: integer`.
+
+### `canvas.line(x1, y1, x2, y2, colour, thickness?)`
+
+### `canvas.rect(x, y, w, h, colour, thickness?, rounding?, corners?)`
+
+### `canvas.rect_fill(x, y, w, h, colour, rounding?, corners?)`
+
+<ParamField path="corners" type="string">
+  Space-separated subset of `all`, `none`, `top`, `bottom`, `left`, `right`,
+  `top_left`, `top_right`, `bottom_left`, `bottom_right`. Only the listed
+  corners are rounded.
+</ParamField>
+
+### `canvas.gradient(x, y, w, h, from, to, vertical?)`
+
+Two-colour linear gradient; horizontal (`from` → `to`) by default, vertical
+when `vertical` is truthy.
+
+### `canvas.circle(x, y, radius, colour, thickness?, segments?)`
+
+### `canvas.circle_fill(x, y, radius, colour, segments?)`
+
+### `canvas.triangle(x1, y1, x2, y2, x3, y3, colour, thickness?)`
+
+### `canvas.triangle_fill(x1, y1, x2, y2, x3, y3, colour)`
+
+### `canvas.poly(points, colour, thickness?, closed?)`
+
+<ParamField path="points" type="{number,...}" required>
+  Flat list `{ x1, y1, x2, y2, ... }`. At least 2 points.
+</ParamField>
+
+### `canvas.poly_fill(points, colour)`
+
+Same as `poly`, but filled. At least **3** points, **convex**.
+
+## Fonts
+
+### `canvas.font(path, options?)`
+
+Load a font and keep it for the process lifetime.
+
+<ParamField path="path" type="string" required>
+  `.ttf` or `.otf` relative to `C:\cynth\lua\`.
+</ParamField>
+
+<ParamField path="options" type="table">
+  See below.
+</ParamField>
+
+**Options**
+
+| Key | Type | Notes |
+| --- | --- | --- |
+| `size` | number | 6–64, default 13. |
+| `oversample` | `{h: integer, v: integer}` | 0–8 each. Higher = sharper at non-integer scales, more atlas memory. |
+| `snap` | boolean | Snap glyphs to pixel grid. |
+| `scale` | number | 0.5–4. |
+| `ink` | number | 0.1–4. Stroke strength. |
+| `rasterizer` | `"freetype" \| "stb"` | Renderer. |
+
+<ResponseField name="returns" type="cynth.font" />
+
+**Font userdata fields (read-only)**
+
+- `ready: boolean` — atlas built.
+- `failed: boolean` — load failed.
+- `size: number` — effective size.
+
+<Warning>
+  **32** fonts globally across all scripts. Loading the same `(path, options)`
+  reuses an existing font.
+</Warning>
+
+```lua
+local f = canvas.font("fonts/inter.ttf", { size = 16, snap = true })
+canvas.text(10, 10, "hi", colour.hex("#fff"), { font = f })
+```
+
+## Pictures & images
+
+### `canvas.picture(path)`
+
+<ParamField path="path" type="string" required>
+  `.png`, `.jpg`, `.jpeg`, `.bmp`, or `.gif` (first frame only).
+  Max **4096 × 4096**.
+</ParamField>
+
+<ResponseField name="returns" type="cynth.picture" />
+
+**Picture userdata fields (read-only)**
+
+- `w: integer`, `h: integer` — pixel dimensions.
+
+<Warning>
+  **32** pictures per script.
+</Warning>
+
+### `canvas.image(picture, x, y, w, h, tint?, u0?, v0?, u1?, v1?)`
+
+Draw a loaded picture.
+
+<ParamField path="tint" type="integer" default="0xFFFFFFFF">
+  Modulates the texture.
+</ParamField>
+
+<ParamField path="u0, v0, u1, v1" type="number">
+  Optional UV subrect. Defaults to the full image.
+</ParamField>
+
+```lua
+local p = canvas.picture("art/logo.png")
+
+cynth.on("frame", function()
+    canvas.image(p, 20, 20, p.w, p.h)
+end)
+```
+
+## Per-frame caps
+
+- **20000** shapes/frame.
+- **4096** points in a single path.
+- **1024** bytes per `canvas.text` call.
+- **32** nested clips.

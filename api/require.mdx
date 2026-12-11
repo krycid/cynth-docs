@@ -1,0 +1,53 @@
+---
+title: "require"
+description: "Load shared modules from C:\\cynth\\lua\\lib\\."
+---
+
+A sandboxed `require`. Use it to share Lua between scripts.
+
+## Signature
+
+### `require(name)`
+
+<ParamField path="name" type="string" required>
+  Module name. Dots are folder separators: `require("ui.panel")` loads
+  `C:\cynth\lua\lib\ui\panel.lua`.
+</ParamField>
+
+<ResponseField name="returns" type="any">
+  Whatever the module returns. A module that returns nothing yields `true`.
+</ResponseField>
+
+## How it resolves
+
+- Resolved against `C:\cynth\lua\lib\` only — no system paths, no `package.path`.
+- **Text only**. Compiled bytecode is refused.
+- **Cached per script**. Loading a module twice in the same script hands back
+  the same value.
+- Recursive `require` from inside the module raises an error.
+
+## Example
+
+`C:\cynth\lua\lib\ui\panel.lua`:
+
+```lua
+local M = {}
+
+function M.heading(text, x, y)
+    canvas.text(x, y, text, colour.hex("#C084FC"), {
+        size = 16, bold = true, shadow = true,
+    })
+end
+
+return M
+```
+
+`C:\cynth\lua\my-script.lua`:
+
+```lua
+local panel = require("ui.panel")
+
+cynth.on("frame", function()
+    panel.heading("hello", 10, 10)
+end)
+```
