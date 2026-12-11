@@ -1,0 +1,36 @@
+---
+title: "Install a script"
+description: "Where scripts live on disk and how to load one through the menu."
+---
+
+<Note>
+  This page is a placeholder — the exact disk path and menu location will be
+  filled in once the Lua subsystem is mapped.
+</Note>
+
+## 1. Scripts folder
+
+Scripts live under:
+
+```
+C:\cynth\scripts\
+```
+
+Drop any `.lua` file here and it will appear in the menu's Scripts tab.
+
+## 2. Loading a script
+
+1. Open the menu (default: `Insert`).
+2. Go to **Misc → Scripts**.
+3. Tick the script you want to run.
+
+Scripts are hot-reloadable — save the file and it reloads automatically.
+
+## 3. Your first script
+
+```lua
+-- Prints "hello from cynth" every frame (don't actually do this).
+events.on("paint", function()
+    render.text(10, 10, "hello from cynth")
+end)
+```

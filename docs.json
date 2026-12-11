@@ -1,0 +1,58 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "cynth Lua API",
+  "description": "Script cynth with Lua — API reference and guides.",
+  "colors": {
+    "primary": "#C084FC",
+    "light": "#E9D5FF",
+    "dark": "#7E22CE"
+  },
+  "favicon": "/favicon.svg",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Guides",
+        "groups": [
+          {
+            "group": "Get started",
+            "pages": [
+              "introduction",
+              "guides/getting-started",
+              "guides/your-first-script"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API reference",
+        "groups": [
+          {
+            "group": "Reference",
+            "pages": [
+              "api/overview"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "navbar": {
+    "links": [
+      {
+        "label": "Panel",
+        "href": "https://cynth.lol"
+      }
+    ],
+    "primary": {
+      "type": "button",
+      "label": "Discord",
+      "href": "https://discord.gg/cynth"
+    }
+  },
+  "footer": {
+    "socials": {
+      "website": "https://cynth.lol"
+    }
+  }
+}
