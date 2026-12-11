@@ -1,9 +1,16 @@
-/* cynth brand — narrow overrides only. Everything else keeps Mintlify defaults. */
+/* cynth brand — boxy everywhere + brand accent. Layout stays Mintlify default. */
 
 :root {
   --cynth-accent: #B596EB;
   --cynth-accent-hi: #D4C0F3;
   --cynth-accent-lo: #8F82C5;
+}
+
+/* Square everything — the menu and loader have zero corner rounding. */
+*,
+*::before,
+*::after {
+  border-radius: 0 !important;
 }
 
 /* Brand-tinted text selection (matches the loader's 35% accent overlay). */
@@ -12,12 +19,12 @@
   color: #ffffff;
 }
 
-/* Inline code — faint accent tint so it pops like the menu's accent text. */
+/* Inline code — accent-tinted so it stands out. */
 .dark :not(pre) > code {
   color: var(--cynth-accent-hi);
 }
 
-/* Accent the h2 section headings with a thin accent line underneath. */
+/* h2 section headings get a thin accent rule under them. */
 .dark h2 {
   border-bottom: 1px solid rgba(181, 150, 235, 0.15);
   padding-bottom: 0.4rem;
