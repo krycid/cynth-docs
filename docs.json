@@ -18,8 +18,7 @@
     }
   },
   "fonts": {
-    "family": "Verdana",
-    "weight": 400
+    "family": "Inter"
   },
   "styling": {
     "eyebrows": "section",

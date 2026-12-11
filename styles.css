@@ -1,145 +1,24 @@
-/* cynth brand — match the in-game menu + loader (#B596EB on #151515→#1F1F1F,
-   Verdana 13, square corners everywhere). */
+/* cynth brand — narrow overrides only. Everything else keeps Mintlify defaults. */
 
 :root {
   --cynth-accent: #B596EB;
-  --cynth-accent-lo: #8F82C5;
   --cynth-accent-hi: #D4C0F3;
-  --cynth-bg-top: #151515;
-  --cynth-bg-bot: #1F1F1F;
-  --cynth-panel-top: #1F1F1F;
-  --cynth-panel-bot: #161616;
-  --cynth-border-outer: #040404;
-  --cynth-border-inner: #262626;
-  --cynth-text: #FFFFFF;
-  --cynth-text-muted: #B2B2B2;
-  --cynth-text-dim: #737373;
-  --cynth-ink: #140E24;
-  --cynth-error: #E87878;
+  --cynth-accent-lo: #8F82C5;
 }
 
-/* App background — vertical gradient like the menu/loader window body. */
-html.dark body,
-html.dark #__next,
-html.dark main {
-  background: linear-gradient(180deg, var(--cynth-bg-top) 0%, var(--cynth-bg-bot) 100%) !important;
-  background-attachment: fixed !important;
-}
-
-/* Square corners everywhere — the menu and loader are 0-rounding. */
-.dark button,
-.dark input,
-.dark select,
-.dark textarea,
-.dark pre,
-.dark code,
-.dark [class*="rounded"],
-.dark [class*="card"],
-.dark [class*="Card"],
-.dark [role="dialog"],
-.dark nav a {
-  border-radius: 0 !important;
-}
-
-/* Cards — panel gradient, double-line border. */
-.dark [class*="Card"],
-.dark .card {
-  background: linear-gradient(180deg, var(--cynth-panel-top) 0%, var(--cynth-panel-bot) 100%) !important;
-  border: 1px solid var(--cynth-border-inner) !important;
-  box-shadow: 0 0 0 1px var(--cynth-border-outer) !important;
-}
-
-/* Code blocks — same panel gradient. */
-.dark pre,
-.dark [class*="codeblock"],
-.dark [class*="CodeBlock"] {
-  background: linear-gradient(180deg, var(--cynth-panel-top) 0%, var(--cynth-panel-bot) 100%) !important;
-  border: 1px solid var(--cynth-border-inner) !important;
-  box-shadow: 0 0 0 1px var(--cynth-border-outer) inset !important;
-}
-
-/* Inline code — subtler panel, accent-tinted text. */
-.dark :not(pre) > code {
-  background: #1a1a1a !important;
-  border: 1px solid var(--cynth-border-inner) !important;
-  color: var(--cynth-accent) !important;
-  padding: 0 4px !important;
-}
-
-/* Text selection — brand-tinted, matches loader (rgba(181,150,235,90)). */
+/* Brand-tinted text selection (matches the loader's 35% accent overlay). */
 ::selection {
-  background: rgba(181, 150, 235, 0.35) !important;
-  color: #ffffff !important;
+  background: rgba(181, 150, 235, 0.35);
+  color: #ffffff;
 }
 
-/* Links in body copy — accent, no underline until hover. */
-.dark a {
-  color: var(--cynth-accent-hi) !important;
-  text-decoration: none !important;
-}
-.dark a:hover {
-  color: var(--cynth-accent) !important;
-  text-decoration: underline !important;
+/* Inline code — faint accent tint so it pops like the menu's accent text. */
+.dark :not(pre) > code {
+  color: var(--cynth-accent-hi);
 }
 
-/* Sidebar — slightly darker panel, square. */
-.dark aside,
-.dark [class*="sidebar"],
-.dark [class*="Sidebar"] {
-  background: var(--cynth-bg-top) !important;
-  border-right: 1px solid var(--cynth-border-inner) !important;
-}
-
-/* Active sidebar item — accent bar on the left, no bubble. */
-.dark nav a[aria-current="page"],
-.dark aside a[aria-current="page"] {
-  background: rgba(181, 150, 235, 0.08) !important;
-  color: var(--cynth-accent-hi) !important;
-  border-left: 2px solid var(--cynth-accent) !important;
-  padding-left: calc(0.75rem - 2px) !important;
-}
-
-/* Tables — square, double-border, panel gradient header. */
-.dark table {
-  border: 1px solid var(--cynth-border-inner) !important;
-  box-shadow: 0 0 0 1px var(--cynth-border-outer) !important;
-  border-radius: 0 !important;
-}
-.dark thead {
-  background: linear-gradient(180deg, var(--cynth-panel-top) 0%, var(--cynth-panel-bot) 100%) !important;
-}
-.dark th,
-.dark td {
-  border-color: var(--cynth-border-inner) !important;
-}
-
-/* Headings — tight, Verdana already from docs.json fonts field. */
-.dark h1,
-.dark h2,
-.dark h3,
-.dark h4 {
-  color: var(--cynth-text) !important;
-  letter-spacing: -0.005em;
-}
+/* Accent the h2 section headings with a thin accent line underneath. */
 .dark h2 {
-  border-bottom: 1px solid var(--cynth-border-inner) !important;
+  border-bottom: 1px solid rgba(181, 150, 235, 0.15);
   padding-bottom: 0.4rem;
-}
-
-/* Muted body copy — match loader kT70 70% white. */
-.dark .text-gray-500,
-.dark .text-gray-600,
-.dark .text-slate-500,
-.dark .text-slate-600 {
-  color: var(--cynth-text-muted) !important;
-}
-
-/* Note / warning / tip callouts — square, panel gradient, accent stripe. */
-.dark [class*="callout"],
-.dark [class*="Callout"],
-.dark blockquote {
-  background: linear-gradient(180deg, var(--cynth-panel-top) 0%, var(--cynth-panel-bot) 100%) !important;
-  border: 1px solid var(--cynth-border-inner) !important;
-  border-left: 3px solid var(--cynth-accent) !important;
-  border-radius: 0 !important;
 }
