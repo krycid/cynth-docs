@@ -3,8 +3,13 @@ title: "game"
 description: "Local player, teammates, enemies, user commands, and game events."
 ---
 
-Access live game state. All fields are a snapshot of the last frame — a
-player that dropped out of your PVS reads `valid = false` and the rest `nil`.
+**Snapshots refresh each frame.** All `player` fields reflect the start of
+the current frame. A player who dropped out of your snapshot reads
+`valid = false` with everything else `nil`. Re-fetch (`game.me()`,
+`game.players()`) each frame rather than holding references across rounds.
+
+See the [common events reference](/api/events) for a catalogue of frequently
+used CS2 engine events and their payload fields.
 
 ## Functions
 
@@ -49,6 +54,19 @@ player that dropped out of your PVS reads `valid = false` and the rest `nil`.
 <ResponseField name="returns" type="{cynth.player,...}">
   Every other **alive** player. A fresh table each call.
 </ResponseField>
+
+```lua
+-- Nearest enemy's distance.
+local nearest
+for _, p in ipairs(game.players()) do
+    if p.enemy and (not nearest or p.distance < nearest.distance) then
+        nearest = p
+    end
+end
+if nearest then
+    print(("%s is %.1f m away"):format(nearest.name, nearest.distance))
+end
+```
 
 ### `game.spectators()`
 
@@ -158,6 +176,19 @@ in a Lua variable for later use raises an error on access.
 
 **Buttons**: `"attack"`, `"attack2"`, `"jump"`, `"duck"`, `"forward"`,
 `"back"`, `"left"`, `"right"`, `"reload"`, `"walk"`.
+
+```lua
+-- Auto-bhop while holding space.
+cynth.on("tick", function(cmd)
+    if not cmd:held("jump") then return end
+    local me = game.me()
+    if me and me.on_ground then
+        cmd:press("jump")
+    else
+        cmd:release("jump")
+    end
+end)
+```
 
 ## Event userdata (`cynth.event`)
 

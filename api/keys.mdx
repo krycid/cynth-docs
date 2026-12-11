@@ -3,8 +3,11 @@ title: "keys"
 description: "Keyboard and mouse state, with edge detection."
 ---
 
-Query the keyboard/mouse. Edges are sampled against the previous frame, so
-these work naturally inside a `"frame"` listener.
+**Call from a frame listener.** Edges (`pressed`/`released`) are sampled
+against the previous frame, so they're only meaningful inside
+[`cynth.on("frame", fn)`](/api/cynth#cynth-on-event-fn). Always gate on
+[`keys.typing()`](#keys-typing) before reading hotkeys so chat/console input
+doesn't trigger them.
 
 ## Functions
 

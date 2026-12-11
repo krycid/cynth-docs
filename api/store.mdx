@@ -3,9 +3,15 @@ title: "store"
 description: "Per-script on-disk key-value storage."
 ---
 
-Persist state across sessions. Each script gets its own file at
-`C:\cynth\lua\data\<script>.dat`. Writes are debounced ~1 s after the last
-change.
+**Available anywhere, writes are debounced.** Each script gets its own file at
+`C:\cynth\lua\data\<script>.dat`. `store.set` returns immediately — the actual
+disk write happens ~1 s after the last change, so calling `set` every frame
+is cheap.
+
+<Note>
+  Values are deep-copied in and out — a table you `set` is frozen at that
+  moment, and a table you `get` is yours to mutate without touching the store.
+</Note>
 
 ## Functions
 

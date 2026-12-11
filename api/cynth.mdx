@@ -3,9 +3,12 @@ title: "cynth"
 description: "Core: event listeners, metadata, chat, sound."
 ---
 
-The `cynth` table is where lifecycle lives — subscribing to the three script
-events (`frame`, `tick`, `unload`), and sending feedback to the user via chat
-or sound.
+**Available anywhere.** The `cynth` table is where lifecycle lives —
+subscribing to the three script events (`frame`, `tick`, `unload`), and
+sending feedback to the user via chat or sound.
+
+See also: [`game.on`](/api/game#game-on-name-fn) for CS2 engine events,
+[`menu.tab`](/api/menu#menu-tab-name) for adding UI.
 
 ## Fields
 
@@ -35,6 +38,14 @@ print(("took %.2f ms"):format((cynth.time() - t0) * 1000))
 <ParamField path="returns" type="boolean">
   `true` while the cynth menu is visible.
 </ParamField>
+
+```lua
+cynth.on("frame", function()
+    -- Don't draw world overlays while the user is in the menu.
+    if cynth.menu_open() then return end
+    -- ... draw stuff ...
+end)
+```
 
 ### `cynth.on(event, fn)`
 

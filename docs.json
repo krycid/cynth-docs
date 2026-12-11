@@ -4,9 +4,26 @@
   "name": "cynth Lua API",
   "description": "Script cynth with Lua 5.4 — API reference and guides.",
   "colors": {
-    "primary": "#C084FC",
-    "light": "#E9D5FF",
-    "dark": "#7E22CE"
+    "primary": "#B596EB",
+    "light": "#D4C0F3",
+    "dark": "#8F82C5"
+  },
+  "appearance": {
+    "default": "dark",
+    "strict": true
+  },
+  "background": {
+    "color": {
+      "dark": "#151515"
+    }
+  },
+  "fonts": {
+    "family": "Verdana",
+    "weight": 400
+  },
+  "styling": {
+    "eyebrows": "section",
+    "codeblocks": "dark"
   },
   "favicon": "/favicon.svg",
   "navigation": {
@@ -50,6 +67,12 @@
               "api/keys",
               "api/store",
               "api/require"
+            ]
+          },
+          {
+            "group": "Game events",
+            "pages": [
+              "api/events"
             ]
           }
         ]

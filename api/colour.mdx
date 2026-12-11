@@ -3,8 +3,12 @@ title: "colour"
 description: "Build and transform packed 0xRRGGBBAA colours."
 ---
 
-Colours in cynth are packed into a single integer: `0xRRGGBBAA`. `colour` is
-both a function (call it to pack channels) and a namespace of helpers.
+**Available anywhere.** Colours in cynth are packed into a single integer:
+`0xRRGGBBAA`. `colour` is both a function (call it to pack channels) and a
+namespace of helpers.
+
+Every API that accepts a colour wants this packed integer — `canvas.*`,
+`menu.accent()`, control defaults, design palette entries.
 
 <Tip>
   Both `colour` and `color` are accepted everywhere this page mentions a

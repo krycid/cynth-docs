@@ -1,0 +1,277 @@
+---
+title: "Common events"
+description: "Frequently used CS2 engine events and their payload fields."
+---
+
+Catalogue of the CS2 engine events most scripts care about, with the fields
+you can read off the [`cynth.event`](/api/game#event-userdata-cynth-event)
+userdata. Subscribe with [`game.on(name, fn)`](/api/game#game-on-name-fn).
+
+```lua
+game.on("player_death", function(e)
+    local victim = e:player("userid")
+    print(victim and victim.name or "unknown", "died")
+end)
+```
+
+<Note>
+  Any event the game emits is accepted by `game.on` — this page is a
+  curated list of the ones scripts hook most often. If an event you need
+  isn't listed, try `game.on(name, ...)` anyway and print its payload with
+  `e:int`/`e:text`/`e:player` to discover the fields.
+</Note>
+
+## Players
+
+### `player_spawn`
+
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `userid` | `e:player("userid")` | Who spawned. |
+
+### `player_death`
+
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `userid` | `e:player("userid")` | The victim. |
+| `attacker` | `e:player("attacker")` | May equal victim (suicide, world damage). |
+| `assister` | `e:player("assister")` | May be `nil`. |
+| `assistedflash` | `e:bool("assistedflash")` | Assister flashed the victim. |
+| `weapon` | `e:text("weapon")` | Short name, e.g. `"ak47"`. |
+| `headshot` | `e:bool("headshot")` | |
+| `penetrated` | `e:int("penetrated")` | Wallbang penetration count. |
+| `noscope` | `e:bool("noscope")` | Sniper fired unscoped. |
+| `thrusmoke` | `e:bool("thrusmoke")` | Shot through smoke. |
+| `attackerblind` | `e:bool("attackerblind")` | Attacker was flashed. |
+| `distance` | `e:float("distance")` | Metres. |
+
+### `player_hurt`
+
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `userid` | `e:player("userid")` | Victim. |
+| `attacker` | `e:player("attacker")` | |
+| `health` | `e:int("health")` | Victim's HP **after** the hit. |
+| `armor` | `e:int("armor")` | After. |
+| `weapon` | `e:text("weapon")` | |
+| `dmg_health` | `e:int("dmg_health")` | |
+| `dmg_armor` | `e:int("dmg_armor")` | |
+| `hitgroup` | `e:int("hitgroup")` | 1 head, 2 chest, 3 stomach, 4/5 arms, 6/7 legs. |
+
+### `player_blind`
+
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `userid` | `e:player("userid")` | Who got flashed. |
+| `attacker` | `e:player("attacker")` | Who threw it. |
+| `blind_duration` | `e:float("blind_duration")` | Seconds. |
+
+### `player_team`
+
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `userid` | `e:player("userid")` | |
+| `team` | `e:int("team")` | New team. 2 T, 3 CT, 1 spec. |
+| `oldteam` | `e:int("oldteam")` | |
+| `silent` | `e:bool("silent")` | Suppressed from chat. |
+| `isbot` | `e:bool("isbot")` | |
+
+### `player_connect_full`, `player_disconnect`
+
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `userid` | `e:player("userid")` | |
+| `reason` | `e:int("reason")` | Disconnect only. |
+| `name` | `e:text("name")` | Disconnect only. |
+
+### `player_chat`, `player_say`
+
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `teamonly` | `e:bool("teamonly")` | Chat only. |
+| `userid` | `e:player("userid")` | Sender. |
+| `text` | `e:text("text")` | Message. |
+
+### `player_jump`, `player_footstep`
+
+Only field: `userid` (via `e:player("userid")`).
+
+### `player_falldamage`
+
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `userid` | `e:player("userid")` | |
+| `damage` | `e:float("damage")` | |
+
+### `player_ping`
+
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `userid` | `e:player("userid")` | Who pinged. |
+| `entityid` | `e:int("entityid")` | |
+| `x`, `y`, `z` | `e:float(name)` | World position. |
+| `urgent` | `e:bool("urgent")` | Double-tap ping. |
+
+## Rounds
+
+### `round_prestart`, `round_start`, `round_freeze_end`, `round_officially_ended`, `round_poststart`
+
+- `round_prestart` — fires once at the very start, before freeze-time.
+- `round_start` — live round (may fire after warmup/match-point banners).
+- `round_freeze_end` — freeze time ends, players can move. A reliable
+  "action starts now" signal.
+- `round_end` — win/loss determined (see below).
+- `round_officially_ended` — scoreboard closes, next round about to begin.
+
+**`round_start` fields**
+
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `timelimit` | `e:int("timelimit")` | Round length, seconds. |
+| `fraglimit` | `e:int("fraglimit")` | |
+| `objective` | `e:text("objective")` | `"BOMB TARGET"`, `"HOSTAGE RESCUE"`, etc. |
+
+### `round_end`
+
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `winner` | `e:int("winner")` | 2 T, 3 CT. |
+| `reason` | `e:int("reason")` | See round-end reason codes below. |
+| `message` | `e:text("message")` | Localization token, e.g. `"#SFUI_Notice_Terrorists_Win"`. |
+| `legacy` | `e:int("legacy")` | Legacy reason id. |
+| `nomusic` | `e:int("nomusic")` | |
+
+Common `reason` values:
+
+| Value | Meaning |
+| --- | --- |
+| 1 | Target bombed |
+| 7 | Bomb defused |
+| 8 | CTs win (eliminated T) |
+| 9 | Ts win (eliminated CT) |
+| 10 | Draw |
+| 12 | Time ran out, CT win |
+| 16 | Hostage rescued |
+
+### `round_announce_match_start`, `round_announce_last_round_half`, `round_announce_final`, `round_announce_match_point`, `round_announce_warmup`
+
+No meaningful payload — fire to mark these moments in the match.
+
+## Bomb
+
+### `bomb_beginplant`, `bomb_abortplant`
+
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `userid` | `e:player("userid")` | Planter. |
+| `site` | `e:int("site")` | Bomb site entindex. |
+
+### `bomb_planted`, `bomb_defused`, `bomb_exploded`
+
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `userid` | `e:player("userid")` | Planter / defuser. |
+| `site` | `e:int("site")` | |
+
+### `bomb_begindefuse`, `bomb_abortdefuse`
+
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `userid` | `e:player("userid")` | |
+| `haskit` | `e:bool("haskit")` | `begindefuse` only. |
+
+### `bomb_pickup`, `bomb_dropped`
+
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `userid` | `e:player("userid")` | |
+| `entindex` | `e:int("entindex")` | `dropped` only. |
+
+## Weapons
+
+### `weapon_fire`
+
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `userid` | `e:player("userid")` | Shooter. |
+| `weapon` | `e:text("weapon")` | Short name. |
+| `silenced` | `e:bool("silenced")` | |
+
+### `weapon_reload`, `weapon_zoom`, `inspect_weapon`
+
+Only field: `userid`.
+
+### `weapon_fire_on_empty`
+
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `userid` | `e:player("userid")` | |
+| `weapon` | `e:text("weapon")` | |
+
+## Items
+
+### `item_pickup`, `item_equip`, `item_remove`
+
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `userid` | `e:player("userid")` | |
+| `item` | `e:text("item")` | Short name, e.g. `"ak47"`. |
+| `defindex` | `e:int("defindex")` | Item-def index. |
+| `silent` | `e:bool("silent")` | `item_pickup` only. |
+
+`item_equip` has additional fields: `canzoom`, `hassilencer`, `issilenced`,
+`hastracers`, `weptype`, `ispainted` — read with the matching accessor.
+
+### `defuser_pickup`, `defuser_dropped`
+
+Only field: `userid`.
+
+## Grenades
+
+### `grenade_thrown`
+
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `userid` | `e:player("userid")` | Thrower. |
+| `weapon` | `e:text("weapon")` | `"flashbang"`, `"hegrenade"`, etc. |
+
+### `smokegrenade_detonate`, `flashbang_detonate`, `hegrenade_detonate`, `molotov_detonate`, `decoy_detonate`
+
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `entityid` | `e:int("entityid")` | The projectile ent. |
+| `x`, `y`, `z` | `e:float(name)` | World position of detonation. |
+
+### `inferno_startburn`, `inferno_expire`
+
+Only field: `entityid` (via `e:int`).
+
+### `smokegrenade_expired`
+
+Only field: `entityid`.
+
+## Hitgroup values
+
+Used in `player_hurt.hitgroup`:
+
+| Value | Where |
+| --- | --- |
+| 0 | Generic |
+| 1 | Head |
+| 2 | Chest |
+| 3 | Stomach |
+| 4 | Left arm |
+| 5 | Right arm |
+| 6 | Left leg |
+| 7 | Right leg |
+| 10 | Gear |
+
+## Team values
+
+Used in `player.team` and `player_team.team`:
+
+| Value | Team |
+| --- | --- |
+| 1 | Spectator |
+| 2 | Terrorist |
+| 3 | Counter-Terrorist |

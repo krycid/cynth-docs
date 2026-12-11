@@ -3,9 +3,13 @@ title: "canvas"
 description: "Draw text, shapes, fonts, and images every frame."
 ---
 
-The 2D drawing surface. The `canvas` can only draw inside a
-`cynth.on("frame", fn)` callback, or inside a `menu.design` part callback.
-Calls outside of a draw context raise an error.
+**Draw-time only.** `canvas` can only draw inside a
+[`cynth.on("frame", fn)`](/api/cynth#cynth-on-event-fn) callback or inside a
+[`menu.design`](/api/menu#design) part. Calls outside of a draw context raise
+an error.
+
+Colours are packed `0xRRGGBBAA` integers — build them with
+[`colour(r, g, b, a?)`](/api/colour) or [`colour.hex`](/api/colour#colour-hex-text).
 
 ## Setup
 
@@ -107,6 +111,20 @@ Draw and clear the current path as a polyline.
 
 Fill the current path as a **convex** polygon and clear it.
 
+```lua
+-- A hand-drawn arrow glyph.
+cynth.on("frame", function()
+    canvas.path_to(100, 100)
+    canvas.path_to(140, 100)
+    canvas.path_to(140, 90)
+    canvas.path_to(160, 110)
+    canvas.path_to(140, 130)
+    canvas.path_to(140, 120)
+    canvas.path_to(100, 120)
+    canvas.fill_path(colour.hex("#C084FC"))
+end)
+```
+
 ## Shapes
 
 All shape calls take a packed `colour: integer`.
@@ -131,6 +149,26 @@ when `vertical` is truthy.
 ### `canvas.circle(x, y, radius, colour, thickness?, segments?)`
 
 ### `canvas.circle_fill(x, y, radius, colour, segments?)`
+
+```lua
+-- A health bubble over every enemy.
+cynth.on("frame", function()
+    for _, p in ipairs(game.players()) do
+        if p.enemy and p.alive then
+            local x, y, z = p:origin()
+            if x then
+                local sx, sy = game.to_screen(x, y, z + 72)
+                if sx then
+                    local alive = p.health / p.max_health
+                    local c = colour.mix(
+                        colour.hex("#ff4466"), colour.hex("#44ff88"), alive)
+                    canvas.circle_fill(sx, sy, 6, c)
+                end
+            end
+        end
+    end
+end)
+```
 
 ### `canvas.triangle(x1, y1, x2, y2, x3, y3, colour, thickness?)`
 

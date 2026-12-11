@@ -3,8 +3,13 @@ title: "menu"
 description: "Add tabs, groups, and controls to the cheat's menu."
 ---
 
-The `menu` namespace lets you add your own tabs and controls, read the user's
-accent colour, and (optionally) restyle every menu widget.
+**Setup is load-time; values are live.** Create tabs, groups, and controls at
+load time — their shape (type, min/max, option list) can't change later. Read
+and write `element.value` from any callback.
+
+Related: use [`cynth.on("frame", ...)`](/api/cynth#cynth-on-event-fn) with
+`element.value` to react to the user's choices, and [`store`](/api/store) if
+you want selections to persist across sessions.
 
 ## Functions
 
