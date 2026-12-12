@@ -274,7 +274,7 @@ Your movement, as the game holds it right now. Works in any listener.
 
 | Key | Type | Notes |
 | --- | --- | --- |
-| `move_type` | string | `"walk"`, `"ladder"`, `"noclip"`, `"observer"`, `"fly"`, `"fly_gravity"`, `"physics"`, `"push"`, `"custom"`, `"none"` or `"unknown"`. |
+| `move_type` | string | `"walk"`, `"ladder"`, `"noclip"`, `"observer"`, `"fly"`, `"fly_gravity"`, `"physics"`, `"push"`, `"custom"`, `"obsolete"`, `"none"` or `"unknown"`. |
 | `move_type_id` | integer | The game's own number for it. |
 | `on_ground` | boolean | |
 | `ducked`, `ducking` | boolean | |
@@ -624,6 +624,42 @@ end)
 
 See the [freecam](/examples/freecam) for a whole script built on
 `game.move_camera` and `game.hold_view`.
+
+## Screen effects
+
+### `game.healthshot_effect(seconds)`
+
+Ask for the game's healthshot screen effect, on your screen alone. At the
+game's next frame cynth sets your player's healthshot timer, as your game
+holds it, to run out `seconds` from then.
+
+<ParamField path="seconds" type="number" required>
+  How long, from **0** to **30**: outside that it's clamped. `0` ends it.
+</ParamField>
+
+<ResponseField name="returns" type="boolean">
+  `true` when asked. `false` outside a match or without you, and nothing is
+  asked.
+</ResponseField>
+
+- Only your game's copy of the timer changes. The server's isn't touched.
+- Several asks before the same frame: the last one counts.
+- It can be asked from any listener.
+
+<Warning>
+  Not yet verified in game: whether the game draws its effect from this timer.
+</Warning>
+
+```lua
+-- The effect for two seconds on every kill of yours.
+game.on("player_death", function(event)
+    local attacker = event:player("attacker")
+
+    if attacker and attacker.me then
+        game.healthshot_effect(2)
+    end
+end)
+```
 
 ## Player userdata (`cynth.player`)
 
