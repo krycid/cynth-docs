@@ -16,6 +16,7 @@ limits.
 | `print`, `warn` (routed to the game console) | `dofile`, `loadfile` |
 | `load` (text-only) | `string.dump` |
 | `require` (from `C:\cynth\lua\lib\`, text-only) | arbitrary file I/O |
+| [`files`](/api/files) (the script's own folder only) | |
 | `setmetatable` (but refuses `__gc` metatables) | native `setmetatable` with finalizers |
 
 Finalizers on Lua-created userdata are unavailable.
@@ -24,10 +25,14 @@ Finalizers on Lua-created userdata are unavailable.
 
 | Phase | Budget |
 | --- | --- |
+| Loading the script (its top level) | 2000 ms |
 | `cynth.on("frame", fn)` | 100 ms |
 | `cynth.on("tick", fn)` | 25 ms |
+| `cynth.on("trick", fn)` | 25 ms |
 | `game.on(event, fn)` | 25 ms |
 | `group:button(..., fn)` click | 500 ms |
+| `element:on_change(fn)` | 100 ms |
+| `web.get` / `web.post` answer `fn` | 500 ms |
 | `cynth.on("unload", fn)` | 500 ms |
 | `menu.design` parts combined | 40 ms per frame |
 
@@ -37,8 +42,11 @@ Exceeding a budget stops the script with an error.
 
 - **20000** shapes drawn.
 - **4096** points in a single path.
+- **256** points in a world shape.
 - **1024** bytes per text draw.
 - **32** nested clip rects.
+- **32** pictures per script (files and `canvas.pixels` together), up to
+  **4096 × 4096** from a file or **1024 × 1024** from pixels.
 
 ## Menu caps
 
@@ -46,8 +54,26 @@ Exceeding a budget stops the script with an error.
 - **12** groups per tab.
 - **64** controls per group, **256** controls per script.
 - **64** options per `choice`/`choices`.
+- **256** rows per `list`, showing **2–12** at once.
 - Textbox value **1–255** characters.
 - Slider decimals **0–6** (0 = integer slider).
+
+## Game caps
+
+- **16** timed presses per command, across all scripts (a tap counts 2).
+- **512** predicted ticks per command, across all scripts.
+- **256** traces per listener call, across all scripts. Traces work only in
+  `"tick"`, `"trick"` and `game.on` listeners.
+- **64** console variables changed at once, across all scripts.
+- ESP additions: **12** per player, **512** per frame, across all scripts.
+
+## Files and web
+
+- `files`: **64** files, **4 MB** per file, **32 MB** per script, in
+  `C:\cynth\lua\data\<script>\`.
+- `web`: off until you allow it in **Settings → Lua → Actions**. **8**
+  requests at once per script, **16** across all scripts; **1 MB** sent and
+  **4 MB** received per request; timeouts of 1–30 s.
 
 ## Rate limits
 

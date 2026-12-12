@@ -1,0 +1,138 @@
+---
+title: "settings"
+description: "Read and set cynth's own settings, and see the keys bound in its menu."
+---
+
+**Available anywhere.** `settings` reads cynth's own settings by the names its
+configs save them under, and sets them the way cynth's menu would. A script
+can only set a setting that a control in the menu edits, and only to a value
+that control could hold.
+
+<Note>
+  Text settings can't be read or set inside `"tick"`, `"trick"` or
+  [`game.on`](/api/game#game-on-name-fn) listeners, because those run on the
+  game's thread. The other kinds work everywhere.
+</Note>
+
+## Setting names
+
+A name is the setting's key in a cynth config: letters, digits and `_`, up to
+96 bytes. For one entry of a list setting, add its place in brackets, counted
+from 0: `"longjump_release[2]"`. Use [`settings.names`](#settings-names-part)
+to find names.
+
+## Functions
+
+### `settings.get(name)`
+
+<ParamField path="name" type="string" required>
+  A setting's name, e.g. `"edgebug"` or `"camera_fov_value"`.
+</ParamField>
+
+<ResponseField name="returns" type="boolean | integer | number | string | nil">
+  The value cynth's features read right now, so a setting that one of the
+  menu's keybinds drives reads as that bind has it. `nil` when cynth has no
+  setting of that name.
+</ResponseField>
+
+| Setting kind | Value |
+| --- | --- |
+| toggle | `boolean` |
+| whole number | `integer`. A dropdown's value is its option's place, counted from **0**, as configs save it. |
+| number | `number` |
+| text | `string` |
+| colour | `integer`, packed `0xRRGGBBAA` |
+
+### `settings.set(name, value)`
+
+Set a setting as cynth's menu would.
+
+<ParamField path="name" type="string" required />
+
+<ParamField path="value" type="boolean | number | string" required>
+  What the setting's control takes:
+
+  - **Checkbox**: `true` or `false`.
+  - **Slider**: a number. It's held inside the slider's range, and a whole-number slider rounds it.
+  - **Dropdown**: an option's place counted from 0 (held inside the options), or an option's name (case doesn't matter).
+  - **Text box**: text. Control characters are removed and it's cut to the box's length.
+  - **Colour**: a packed `0xRRGGBBAA` integer.
+</ParamField>
+
+<ResponseField name="returns" type="boolean">
+  `true` if the setting changed, `false` if it already held that value.
+</ResponseField>
+
+It raises an error when:
+
+- cynth has no setting of that name;
+- no control in the menu edits it, or the menu hasn't shown that control yet;
+- the menu has the control greyed out;
+- the value is the wrong kind for the control.
+
+<Warning>
+  A few rows only appear in the menu while another setting is on. cynth
+  learns such a row the first time it draws it. If `set` says the menu has no
+  control for a setting, show that row in the menu once and try again.
+</Warning>
+
+<Note>
+  A keybind in cynth's menu writes its setting every frame, so a bound
+  setting can be changed straight back by its bind after a script sets it.
+</Note>
+
+```lua
+-- Bump cynth's own FOV by 5, held to the slider's range.
+settings.set("camera_fov", true)
+settings.set("camera_fov_value", settings.get("camera_fov_value") + 5)
+```
+
+### `settings.info(name)`
+
+<ResponseField name="returns" type="table | nil">
+  What cynth knows about a setting, or `nil` when it has none of that name.
+</ResponseField>
+
+| Key | Type | Notes |
+| --- | --- | --- |
+| `kind` | string | `"toggle"`, `"whole"`, `"number"`, `"text"` or `"colour"`. |
+| `listed` | boolean | A menu control edits it, so it can be set. |
+| `locked` | boolean | The menu has its control greyed out. |
+| `label` | string \| nil | The control's label. Only when `listed`. |
+| `min`, `max` | number \| nil | A slider's range. |
+| `options` | `{string,...}` \| nil | A dropdown's option names. |
+| `length` | integer \| nil | A text box's longest text. |
+
+### `settings.names(part?)`
+
+<ParamField path="part" type="string">
+  Only names containing this text (case doesn't matter). Up to 96 bytes.
+</ParamField>
+
+<ResponseField name="returns" type="{string,...}">
+  Every setting's name, sorted. Each entry of a list setting is listed by
+  itself (`"longjump_release[0]"`, `"longjump_release[1]"`, ...), up to its
+  first 64 entries.
+</ResponseField>
+
+### `settings.binds()`
+
+<ResponseField name="returns" type="{bind,...}">
+  Every key bound in cynth's menu, as of this frame.
+</ResponseField>
+
+| Key | Type | Notes |
+| --- | --- | --- |
+| `setting` | string | The bound setting's name. |
+| `label` | string | Its label in the menu. |
+| `key` | string | The key's name, e.g. `"M5"` or `"F"`. |
+| `mode` | string | `"toggle"`, `"hold"` or `"hold off"`. |
+| `active` | boolean | The bind has its setting on right now. |
+
+```lua
+-- How many of cynth's binds are on right now.
+local on = 0
+for _, bind in ipairs(settings.binds()) do
+    if bind.active then on = on + 1 end
+end
+```

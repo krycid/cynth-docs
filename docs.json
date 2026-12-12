@@ -64,7 +64,12 @@
               "api/menu",
               "api/game",
               "api/keys",
+              "api/settings",
               "api/store",
+              "api/files",
+              "api/json",
+              "api/maths",
+              "api/web",
               "api/require"
             ]
           },

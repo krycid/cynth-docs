@@ -1,12 +1,16 @@
 ---
 title: "game"
-description: "Local player, teammates, enemies, user commands, and game events."
+description: "Players, the bomb, grenades, the scoreboard, traces, console variables, user commands, and game events."
 ---
 
 **Snapshots refresh each frame.** All `player` fields reflect the start of
 the current frame. A player who dropped out of your snapshot reads
 `valid = false` with everything else `nil`. Re-fetch (`game.me()`,
 `game.players()`) each frame rather than holding references across rounds.
+
+The bomb, grenades, dropped weapons and the scoreboard are only read while a
+script asks for them, so the first call can come back empty (`nil` for the
+bomb). After that they hold what was read for the last frame.
 
 See the [common events reference](/api/events) for a catalogue of frequently
 used CS2 engine events and their payload fields.
@@ -84,6 +88,180 @@ end
 | `team` | integer | |
 | `steam_id` | string \| nil | |
 
+### `game.view()`
+
+<ResponseField name="returns" type="pitch, yaw: number | nil">
+  Where you're looking, in degrees, as of this frame. `nil` outside a match
+  or when it can't be read.
+</ResponseField>
+
+### `game.bomb()`
+
+<ResponseField name="returns" type="table | nil">
+  The bomb while it's planted or being planted, `nil` otherwise.
+</ResponseField>
+
+| Key | Type | Notes |
+| --- | --- | --- |
+| `planted` | boolean | Ticking on a site. |
+| `planting` | boolean | Being planted right now. |
+| `plant_left` | number | Seconds until the plant finishes. |
+
+Once it's planted, also:
+
+| Key | Type | Notes |
+| --- | --- | --- |
+| `x`, `y`, `z` | number | Where it is. |
+| `site` | string | `"A"` or `"B"`. |
+| `time_left` | number | Seconds until it explodes. |
+| `timer_length` | number | The whole timer, in seconds. |
+| `defusing` | boolean | Someone is defusing it. |
+| `defuse_left` | number | Seconds until the defuse finishes. |
+| `defuse_length` | number | The whole defuse, in seconds. |
+| `damage` | integer \| nil | The damage it would do to you where you stand. `nil` when not worked out. |
+| `lethal` | boolean | That damage would kill you. |
+
+### `game.grenades()`
+
+<ResponseField name="returns" type="{grenade,...}">
+  Every grenade in the air or still at work. A fresh table each call.
+</ResponseField>
+
+| Key | Type | Notes |
+| --- | --- | --- |
+| `kind` | string | `"he"`, `"flash"`, `"smoke"`, `"molotov"`, `"decoy"` or `"fire"` (a burning area). |
+| `x`, `y`, `z` | number | Position. |
+| `vx`, `vy`, `vz` | number | Velocity. |
+| `thrower` | string \| nil | The thrower's name, when known. |
+| `team` | integer | The thrower's team. |
+| `mine` | boolean | You threw it. |
+| `effect` | boolean | It went off and is still there: a smoke that has bloomed, a fire that's burning. |
+
+### `game.weapons()`
+
+<ResponseField name="returns" type="{weapon,...}">
+  Every weapon lying on the ground: `{ name, x, y, z }`. `name` is the
+  game's own name without `weapon_`, e.g. `"ak47"` or `"c4"`.
+</ResponseField>
+
+### `game.scoreboard()`
+
+<ResponseField name="returns" type="{row,...}">
+  Everyone connected — including the dead and you. A fresh table each call.
+</ResponseField>
+
+| Key | Type | Notes |
+| --- | --- | --- |
+| `name` | string | |
+| `team` | integer | |
+| `alive` | boolean | |
+| `me` | boolean | |
+| `bot` | boolean | |
+| `steam_id` | string \| nil | `nil` for bots. |
+| `ping` | integer | |
+| `kills`, `deaths`, `assists`, `score`, `mvps`, `money` | integer \| nil | Each is `nil` if this version of the game doesn't give cynth that value. |
+
+```lua
+-- Who has the most kills.
+local best
+for _, row in ipairs(game.scoreboard()) do
+    if row.kills and (not best or row.kills > best.kills) then
+        best = row
+    end
+end
+```
+
+### `game.trace(x1, y1, z1, x2, y2, z2, world?)`
+
+Trace a line through the world, as the game traces a line of sight.
+
+<ParamField path="world" type="boolean" default="false">
+  `true` to pass through players and hit only the world.
+</ParamField>
+
+<ResponseField name="returns" type="hit | nil">
+  The result (below), or `nil` when the game can't trace right now.
+</ResponseField>
+
+### `game.trace_hull(x1, y1, z1, x2, y2, z2)`
+
+Move your own collision box along the line, as the game's movement traces it.
+It finds what would stop you: the ground, a wall, a clip brush.
+
+<ResponseField name="returns" type="hit | nil" />
+
+**Hit table**
+
+| Key | Type | Notes |
+| --- | --- | --- |
+| `fraction` | number | How far along the line it got, 0–1. |
+| `x`, `y`, `z` | number | Where it stopped. |
+| `nx`, `ny`, `nz` | number | The surface's normal there. |
+| `hit` | boolean | It stopped before the end (`fraction < 1`). |
+| `solid` | boolean | It started inside something. |
+| `player` | `cynth.player` \| nil | The player it stopped at, if any. |
+
+<Warning>
+  Traces only work inside `"tick"`, `"trick"` and `game.on` listeners, which
+  run on the game's thread. Anywhere else they raise an error. **256** traces
+  per listener call, across all scripts.
+</Warning>
+
+```lua
+-- Is there ground within 64 units under you?
+cynth.on("tick", function(cmd)
+    local x, y, z = cmd:origin()
+    if not x then return end
+    local hit = game.trace_hull(x, y, z, x, y, z - 64)
+    if hit and hit.hit then
+        -- ground is hit.fraction * 64 units below
+    end
+end)
+```
+
+### `game.convar(name, kind?)`
+
+Read one of the game's console variables.
+
+<ParamField path="name" type="string" required>
+  Letters, digits, `_` and `.`, 1–63 characters.
+</ParamField>
+
+<ParamField path="kind" type='"toggle" | "whole" | "number"'>
+  How to read it. Only needed if cynth can't tell a variable's kind in this
+  version of the game, in which case reading without `kind` raises an error
+  that says so.
+</ParamField>
+
+<ResponseField name="returns" type="boolean | integer | number | string | nil">
+  Its value. `nil` when the game has no such variable, or for a kind cynth
+  doesn't read (a colour, a vector).
+</ResponseField>
+
+### `game.set_convar(name, value)`
+
+Write a console variable's value.
+
+<ParamField path="value" type="boolean | number" required>
+  `true`/`false` for a toggle, a whole number for a whole-number variable,
+  any number for a number variable. A value outside the variable's type is
+  held to its limits.
+</ParamField>
+
+<ResponseField name="returns" type="true" />
+
+- The value is written directly: the game isn't told and none of its change
+  callbacks run. Only your game's copy changes.
+- It's restored to what it was when the last script that changed it stops
+  (unloaded, or stopped by an error).
+- 64-bit whole numbers, text, colours and vectors can't be written.
+- It raises an error when the game has no such variable, the value is the
+  wrong kind, or cynth can't tell kinds in this version of the game.
+
+<Warning>
+  **64** variables changed at once, across all scripts.
+</Warning>
+
 ### `game.on(name, fn)`
 
 Subscribe to any CS2 engine event by name.
@@ -142,10 +320,70 @@ Supports `==` by identity. Stale after a round change — re-fetch each frame.
 ### Methods
 
 - `player:origin() -> x, y, z | nil`
-- `player:bone(i) -> x, y, z | nil` — `i` 0–31 (game bone index).
+- `player:bone(i) -> x, y, z | nil` — `i` 0–31 (game bone index, see below).
 - `player:box() -> x1, y1, x2, y2 | nil` — screen AABB of the collision box (floored).
 - `player:velocity() -> x, y, z | nil` — **you only.**
 - `player:eyes() -> x, y, z | nil` — **you only.**
+- `player:add_text(text, colour?, side?) -> boolean` — see [ESP additions](#esp-additions).
+- `player:add_bar(amount, colour?, side?) -> boolean` — see [ESP additions](#esp-additions).
+
+**Bones.** Every CS2 player model shares one skeleton. These are the numbers
+cynth's own ESP draws with:
+
+| Bone | `i` | Bone | `i` |
+| --- | --- | --- | --- |
+| Pelvis | 1 | Head | 7 |
+| Spine (bottom to top) | 2, 3, 4, 23 | Neck | 6 |
+| Left clavicle, shoulder, elbow, hand | 8, 9, 10, 11 | Right clavicle, shoulder, elbow, hand | 12, 13, 14, 15 |
+| Left hip, knee, foot | 17, 18, 19 | Right hip, knee, foot | 20, 21, 22 |
+
+### ESP additions
+
+Add your own text and bars to cynth's ESP box for a player. They're placed
+after cynth's own elements on the same side, by the same rules, so they never
+cover the name, flags or bars.
+
+#### `player:add_text(text, colour?, side?)`
+
+<ParamField path="text" type="string" required>
+  Up to 64 bytes. Control characters are removed.
+</ParamField>
+
+<ParamField path="colour" type="integer" default="0xFFFFFFFF" />
+
+<ParamField path="side" type='"right" | "left" | "top" | "bottom"' default='"right"' />
+
+#### `player:add_bar(amount, colour?, side?)`
+
+<ParamField path="amount" type="number" required>
+  How full the bar is, 0–1.
+</ParamField>
+
+<ParamField path="colour" type="integer" default="0xFFFFFFFF" />
+
+<ParamField path="side" type='"right" | "left" | "top" | "bottom"' default='"left"' />
+
+<ResponseField name="returns" type="boolean">
+  Both return `true` if the addition was made, and `false` when the player has
+  gone, is you, the text is empty, or the limits are reached.
+</ResponseField>
+
+- Call them inside a `"frame"` listener, every frame you want them shown. Anywhere else they raise an error.
+- They show wherever cynth's ESP draws that player's box: the ESP has to be on, and showing that player.
+- Limits: **12** per player and **512** per frame, across all scripts.
+
+```lua
+cynth.on("frame", function()
+    for _, p in ipairs(game.players()) do
+        if p.enemy then
+            p:add_text(("%d m"):format(math.floor(p.distance + 0.5)), 0xFFFFFFFF, "bottom")
+            if p.ammo and p.max_ammo and p.max_ammo > 0 then
+                p:add_bar(p.ammo / p.max_ammo, colour.hex("#C084FC"), "bottom")
+            end
+        end
+    end
+end)
+```
 
 ## Command userdata (`cynth.command`)
 
@@ -159,23 +397,107 @@ in a Lua variable for later use raises an error on access.
 | `number` | read | integer | |
 | `forward` | r/w | number | −1..1. Move buttons auto-synced on write. |
 | `left` | r/w | number | −1..1. Move buttons auto-synced on write. |
+| `up` | r/w | number | −1..1. The up move (ladders, water, noclip). |
 | `pitch` | r/w | number | −89..89 degrees. Carried through subtick steps. |
-| `yaw` | r/w | number | Wrapped to (−180, 180]. |
+| `yaw` | r/w | number | Wrapped to −180..180 on write. |
+| `buttons` | r/w | integer | Every button at once, as the game's own bits. |
+| `mouse_x`, `mouse_y` | r/w | integer | The mouse movement the command carries, in the game's counts. Held to −32767..32767 on write. |
 | `on_ground` | read | boolean \| nil | From tick-open state. |
-| `speed` | read | number \| nil | From tick-open state. |
+| `speed` | read | number \| nil | From tick-open state (horizontal). |
 
 ### Methods
 
 | Method | What it does |
 | --- | --- |
 | `cmd:held(button) -> boolean` | Is the button down? |
-| `cmd:press(button)` | Press the button this tick. |
-| `cmd:release(button)` | Release the button this tick. |
+| `cmd:press(button, when?)` | Press the button. See [Timed presses](#timed-presses). |
+| `cmd:release(button, when?)` | Release the button. |
+| `cmd:tap(button, when?)` | Press and release at the same moment, so it isn't left held. |
+| `cmd:steps() -> {step,...}` | The command's subtick steps as they stand. |
+| `cmd:own_steps() -> {step,...}` | Your own steps, as the game built the command. |
+| `cmd:predict(ticks, input?) -> {tick,...} \| nil` | Where the next ticks end. See [Prediction](#prediction). |
+| `cmd:spread() -> number \| nil` | How wide your weapon scatters right now, in degrees. |
 | `cmd:velocity() -> x, y, z \| nil` | Your velocity at tick open. |
 | `cmd:origin() -> x, y, z \| nil` | Your origin at tick open. |
 
 **Buttons**: `"attack"`, `"attack2"`, `"jump"`, `"duck"`, `"forward"`,
-`"back"`, `"left"`, `"right"`, `"reload"`, `"walk"`.
+`"back"`, `"left"`, `"right"`, `"reload"`, `"walk"`, `"use"`, `"turn_left"`,
+`"turn_right"`, `"score"`, `"zoom"`, `"inspect"`.
+
+### Timed presses
+
+Without `when`, a press or release only changes the command's buttons. A
+jump or duck pressed that way happens at the start of the next command.
+
+With `when` (0–1, a moment inside the tick), cynth adds a subtick step at that
+moment, so the change happens **in this tick**. `cmd:tap` without `when`
+taps at the tick's start.
+
+- Only `"attack"`, `"attack2"`, `"jump"` and `"duck"` take a moment.
+- **16** timed presses per command, across all scripts. A tap counts as 2.
+
+```lua
+-- A jump that happens halfway through this tick and isn't left held.
+cynth.on("tick", function(cmd)
+    if cmd.on_ground and keys.down("mouse4") then
+        cmd:tap("jump", 0.5)
+    end
+end)
+```
+
+**Step table** (from `cmd:steps()` and `cmd:own_steps()`)
+
+| Key | Type | Notes |
+| --- | --- | --- |
+| `when` | number | The moment in the tick, 0–1. |
+| `button` | string \| nil | The button's name. `nil` for a step that only moves or turns. |
+| `bits` | integer | The step's button bits. |
+| `pressed` | boolean | Pressed (`true`) or released. |
+| `forward`, `left` | number | What the step adds to the move. |
+| `pitch`, `yaw` | number | What the step adds to the view. |
+
+`cmd:steps()` shows what scripts have added so far; cynth's own movement
+features run after the `"tick"` listeners. `cmd:own_steps()` shows your own
+input: when in the tick you pressed what, and how the mouse moved.
+
+### Prediction
+
+`cmd:predict(ticks, input?)` runs cynth's own rebuild of the game's movement
+forward from this command.
+
+<ParamField path="ticks" type="integer" required>
+  1–128. The first tick is where this command ends; the rest keep the same
+  keys held.
+</ParamField>
+
+<ParamField path="input" type="table">
+  Replaces the command's own input: `forward`, `left` (−1..1), `pitch`, `yaw`,
+  and any button's name set to `true` (held) or `false` (released).
+</ParamField>
+
+<ResponseField name="returns" type="{tick,...} | nil">
+  One table per tick: `x`, `y`, `z`, `vx`, `vy`, `vz`, `speed` (horizontal),
+  `on_ground`, `ducked`, `on_ladder`. `nil` when there's nothing to predict
+  from.
+</ResponseField>
+
+<Warning>
+  **512** predicted ticks per command, across all scripts.
+</Warning>
+
+```lua
+-- Will you be on the ground within 16 ticks if you let go of everything?
+cynth.on("tick", function(cmd)
+    local path = cmd:predict(16, { forward = 0, left = 0, jump = false, duck = false })
+    if not path then return end
+    for i, tick in ipairs(path) do
+        if tick.on_ground then
+            -- lands after i ticks
+            break
+        end
+    end
+end)
+```
 
 ```lua
 -- Auto-bhop while holding space.

@@ -1,0 +1,75 @@
+---
+title: "json"
+description: "Turn Lua values into JSON text and back."
+---
+
+**Available anywhere.** Use `json` for what a script saves with
+[`files`](/api/files) or sends and receives with [`web`](/api/web).
+
+## Functions
+
+### `json.encode(value, pretty?)`
+
+<ParamField path="value" type="any" required>
+  `true`/`false`, a number, a string, `json.null`, or a table of these.
+</ParamField>
+
+<ParamField path="pretty" type="boolean" default="false">
+  Put each value on its own line, indented with tabs.
+</ParamField>
+
+<ResponseField name="returns" type="string">
+  The value as JSON text.
+</ResponseField>
+
+How tables are written:
+
+- A table whose keys are exactly `1` to `n` becomes a JSON array (`[...]`).
+- Any other table becomes an object (`{...}`). A number key is written as its
+  text, and keys are sorted by that text.
+- An empty table is written as `{}`.
+- Table keys must be strings or numbers.
+
+Integers are written as integers. Other numbers keep a decimal point (`2.0`)
+and use the shortest text that reads back as the same number. Strings must be
+UTF-8; any byte that isn't valid UTF-8 is written as `U+FFFD`.
+
+It raises an error for a function, userdata or another value JSON can't
+hold, for a number that isn't finite, and for tables nested more than **64**
+deep (or a table that contains itself).
+
+### `json.decode(text)`
+
+<ParamField path="text" type="string" required />
+
+<ResponseField name="returns" type="any | nil, string">
+  The value the text holds. If the text isn't valid JSON, it returns `nil`
+  and a reason that ends with its position, e.g.
+  `"a , or ] should be here (at byte 9)"`.
+</ResponseField>
+
+- Objects and arrays become tables.
+- `null` becomes `json.null`, so an array keeps its places.
+- Whole numbers that fit a 64-bit integer come back as integers, others as
+  floats.
+- Nesting deeper than **64** levels is refused.
+
+### `json.null`
+
+A unique value standing for JSON's `null`. `json.decode` returns it for
+`null` and `json.encode` writes it as `null`. It can't be changed, and
+`tostring(json.null)` is `"json.null"`.
+
+## Example
+
+```lua
+local text = json.encode({ name = "dust2", spots = { 1, 2, 3 } })
+-- {"name":"dust2","spots":[1,2,3]}
+
+local value, why = json.decode(text)
+if value then
+    print(value.name, #value.spots)
+else
+    print("not json: " .. why)
+end
+```

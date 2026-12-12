@@ -20,7 +20,7 @@ Related subfolders cynth uses:
 | --- | --- |
 | `C:\cynth\lua\` | Your scripts. |
 | `C:\cynth\lua\lib\` | Modules you `require("name")`. |
-| `C:\cynth\lua\data\` | Per-script saved values (`store`). |
+| `C:\cynth\lua\data\` | Per-script saved values ([`store`](/api/store), as `<script>.dat`), and each script's own folder for [`files`](/api/files) (`<script>\`). |
 
 ## Loading a script from the menu
 
@@ -35,6 +35,13 @@ Related subfolders cynth uses:
   Scripts are text-only — bytecode and compiled chunks are refused. Save
   `.lua` files as plain UTF-8 text.
 </Note>
+
+## Allowing web requests
+
+Scripts can't reach the web until you tick **Allow web requests** under
+**Settings → Lua → Actions**. A script that can reach the web can send
+anything it can read to anyone, so only turn it on for scripts you trust.
+The choice is saved on your computer, not in a config. See [`web`](/api/web).
 
 ## Where output goes
 

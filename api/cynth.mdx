@@ -1,11 +1,11 @@
 ---
 title: "cynth"
-description: "Core: event listeners, metadata, chat, sound."
+description: "Core: event listeners, metadata, chat, sound, clipboard."
 ---
 
 **Available anywhere.** The `cynth` table is where lifecycle lives —
-subscribing to the three script events (`frame`, `tick`, `unload`), and
-sending feedback to the user via chat or sound.
+subscribing to the four script events (`frame`, `tick`, `trick`, `unload`),
+and sending feedback to the user via chat or sound.
 
 See also: [`game.on`](/api/game#game-on-name-fn) for CS2 engine events,
 [`menu.tab`](/api/menu#menu-tab-name) for adding UI.
@@ -52,7 +52,7 @@ end)
 Subscribe to one of the script lifecycle events.
 
 <ParamField path="event" type="string" required>
-  `"frame"`, `"tick"`, or `"unload"`.
+  `"frame"`, `"tick"`, `"trick"`, or `"unload"`.
 </ParamField>
 
 <ParamField path="fn" type="function" required>
@@ -67,6 +67,7 @@ Subscribe to one of the script lifecycle events.
 | --- | --- | --- |
 | `"frame"` | `fn(dt: number)` | Every frame the game renders. **Only time the `canvas` can draw.** |
 | `"tick"` | `fn(cmd: cynth.command)` | Once per outgoing usercmd, on the game thread. |
+| `"trick"` | `fn(name: string, detail: string \| nil)` | Each time one of cynth's own movement features pulls off its trick, on the game thread. |
 | `"unload"` | `fn()` | When the script is unloaded. Not called if an error killed the script. |
 
 ```lua
@@ -76,6 +77,35 @@ end)
 
 -- Later:
 paint:cancel()
+```
+
+### Tricks
+
+`name` is one of:
+
+| `name` | `detail` |
+| --- | --- |
+| `"edgebug"` | `"advanced"`, `"assisted"` or `nil` |
+| `"jumpbug"` | `nil` |
+| `"pixelsurf"` | `nil` |
+| `"texturebug"` | `nil` |
+| `"wallsurf"` | `nil` |
+| `"risebug"` | `nil` |
+| `"edgejump"` | `nil` |
+| `"longjump"` | `nil` |
+| `"minijump"` | `nil` |
+
+A `"trick"` listener has a 25 ms time limit. Like `"tick"`, it runs on the
+game's thread, so it can use [`game.trace`](/api/game#game-trace-x1-y1-z1-x2-y2-z2-world)
+but can't draw.
+
+```lua
+local count = 0
+
+cynth.on("trick", function(name, detail)
+    count = count + 1
+    cynth.chat(("%s #%d%s"):format(name, count, detail and (" (" .. detail .. ")") or ""))
+end)
 ```
 
 <Warning>
@@ -122,6 +152,30 @@ Write a local chat line as `cynth » text`. Only you see it.
 
 ```lua
 cynth.chat("hello", colour.hex("#C084FC"))
+```
+
+### `cynth.clipboard(text?)`
+
+Read or write the system clipboard.
+
+<ParamField path="text" type="string">
+  Text to put on the clipboard, up to **64 KB**. It's cut at the first zero
+  byte, if it has one. Leave it out to read the clipboard.
+</ParamField>
+
+<ResponseField name="returns" type="string | nil | boolean">
+  Reading: the clipboard's text, or `nil` when it holds no text (or more than
+  64 KB). Writing: `true` if the text was put on the clipboard.
+</ResponseField>
+
+```lua
+local me = game.me()
+if me then
+    local x, y, z = me:origin()
+    if x then
+        cynth.clipboard(("setpos %.2f %.2f %.2f"):format(x, y, z))
+    end
+end
 ```
 
 ## Listener userdata

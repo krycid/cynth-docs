@@ -4,12 +4,14 @@ description: "Add tabs, groups, and controls to the cheat's menu."
 ---
 
 **Setup is load-time; values are live.** Create tabs, groups, and controls at
-load time — their shape (type, min/max, option list) can't change later. Read
-and write `element.value` from any callback.
+load time. A control's type and range can't change later, but an option list
+can ([`element.options`](#element)). Read and write `element.value` from any
+callback.
 
-Related: use [`cynth.on("frame", ...)`](/api/cynth#cynth-on-event-fn) with
-`element.value` to react to the user's choices, and [`store`](/api/store) if
-you want selections to persist across sessions.
+Related: read `element.value` in [`cynth.on("frame", ...)`](/api/cynth#cynth-on-event-fn),
+or use [`element:on_change`](#elementon_change-fn) to react when the user
+changes something. Control values are saved with cynth's configs; use
+[`store`](/api/store) for data of your own.
 
 ## Functions
 
@@ -61,7 +63,8 @@ A `cynth.group` userdata. Field: `name: string`. Each `group:*` call returns
 a `cynth.element` userdata.
 
 <Warning>
-  **64** controls per group, **256** controls per script.
+  **64** controls per group (a section's controls count toward its group),
+  **256** controls per script.
 </Warning>
 
 ### `group:toggle(label, on?)`
@@ -119,6 +122,50 @@ Static text. Up to 128 bytes.
 
 <ParamField path="mode" type='"always" | "hold" | "toggle"' default='"hold"' />
 
+### `group:divider(text?)`
+
+A rule across the group to separate its rows. With `text`, a heading sits at
+the rule's left (up to 48 bytes).
+
+### `group:section(name, open?)`
+
+A heading that opens and closes the rows under it. Clicking it in the menu
+toggles it.
+
+<ParamField path="open" type="boolean" default="true">
+  Whether it starts open.
+</ParamField>
+
+A section makes controls the same way a group does: `section:toggle(...)`,
+`section:slider(...)` and the rest (anything but another section). Those
+controls sit under the section, even ones made after other rows of the
+group. Like a group, a section's heading is its **`name`**: `section:label(text)`
+makes a label under it.
+
+```lua
+local advanced = group:section("Advanced", false)
+local smooth   = advanced:slider("Smoothing", 0, 10, 4)
+local log      = advanced:toggle("Log to chat")
+```
+
+### `group:list(label, options, picked?, rows?)`
+
+A box of rows with one picked, under its label. The mouse wheel scrolls
+through rows that don't fit (there's no scroll bar).
+
+<ParamField path="options" type="{string,...}" required>
+  0–**256** entries, unique. A list may start empty and get its rows later
+  through `element.options`.
+</ParamField>
+
+<ParamField path="picked" type="string | integer">
+  Option text, or 1-based index.
+</ParamField>
+
+<ParamField path="rows" type="integer" default="6">
+  How many rows show at once, 2–12.
+</ParamField>
+
 ## Element
 
 Every control returns a `cynth.element`. Common members:
@@ -126,9 +173,12 @@ Every control returns a `cynth.element`. Common members:
 | Member | Access | Type | Notes |
 | --- | --- | --- | --- |
 | `value` | read/write | per kind | See below. |
-| `visible` | read/write | boolean | Hide the row without removing it. |
-| `label` | read | string | |
-| `kind` | read | string | `"toggle" \| "slider" \| "choice" \| "choices" \| "colour" \| "textbox" \| "button" \| "label" \| "hotkey"` |
+| `visible` | read/write | boolean | Hide the row without removing it. Hiding a section hides its rows too. |
+| `label` | read | string | A section has `name` instead. |
+| `kind` | read | string | `"toggle" \| "slider" \| "choice" \| "choices" \| "colour" \| "textbox" \| "button" \| "label" \| "hotkey" \| "divider" \| "section" \| "list"` |
+| `options` | read/write | `{string,...}` | `choice`, `choices` and `list` only. See [Changing options](#changing-options). |
+
+Two handles to the same control compare equal with `==`.
 
 **Value types per kind**
 
@@ -142,7 +192,72 @@ Every control returns a `cynth.element`. Common members:
 | `textbox` | `string` |
 | `label` | `string` |
 | `hotkey` | `boolean` (settable only in `"toggle"` mode). Also `key: string\|nil` (r/w) and `mode: string` (r/w). |
+| `divider` | `string`, its heading (`""` for none). |
+| `section` | `boolean`, `true` while it's open. Also `name: string` (read). |
+| `list` | `string \| nil`, the picked row. Also `index: integer \| nil` (1-based, r/w). Both are `nil` while the list has no rows. |
 | `button` | not settable; reading returns `nil`. |
+
+### Changing options
+
+Assign a new list to `element.options` to replace a `choice`'s, `choices`'
+or `list`'s options. The same limits apply as when it was made (1–64 for a
+choice or choices, 0–256 for a list). Reading `element.options` returns a
+copy.
+
+What was picked stays picked if the new options still have it (matched by
+text). When a `choice`'s or `list`'s pick is gone, it takes the pick saved for
+it in the config if the new options have that, or else the first option.
+
+```lua
+local maps = group:list("Maps", {})
+
+maps.options = { "ancient", "anubis", "dust2", "inferno", "mirage" }
+```
+
+### `element:on_change(fn)`
+
+Call `fn(value, element)` when the control's value is changed **in the
+menu** or **by a config** being loaded or reset. It's not called when your
+script sets `element.value` itself.
+
+- It runs at the start of the next frame, with a 100 ms time limit.
+- For a `hotkey`, it runs when the bind turns on or off.
+- `nil` removes the function.
+- It returns the element, so it can be chained.
+- Buttons, labels and dividers have no value, so they raise an error.
+
+```lua
+local mode = group:choice("Mode", { "Off", "Low", "High" })
+    :on_change(function(value)
+        cynth.chat("mode is now " .. value)
+    end)
+```
+
+### `element:show_while(other, value?)`
+
+Show this control only while another control says so. The row slides open
+and closed like cynth's own rows.
+
+| `other` is a | Shown while |
+| --- | --- |
+| `toggle` or `hotkey` | it's on (or off, with `value = false`) |
+| `choice` or `list` | its pick is `value` (an option's text or 1-based index; required) |
+| `choices` | `value` is among its picks (required) |
+
+Any other kind of control can't be used as `other`.
+
+- The control also hides while `other` is hidden, whether by its own
+  `show_while`, its `visible`, or its section being hidden. So rules chain.
+  (A section that's only closed doesn't count as hidden.)
+- A rule that would loop back to this control is refused.
+- `nil` removes the rule.
+- It returns the element, so it can be chained.
+
+```lua
+local glow       = group:toggle("Glow", true)
+local glow_style = group:choice("Glow style", { "Soft", "Hard" }):show_while(glow)
+local glow_size  = group:slider("Glow size", 1, 20, 6):show_while(glow_style, "Soft")
+```
 
 ```lua
 local tab   = menu.tab("Scripts")

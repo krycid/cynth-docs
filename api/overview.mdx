@@ -3,32 +3,47 @@ title: "API overview"
 description: "A tour of every namespace cynth exposes to Lua."
 ---
 
-cynth exposes **10** top-level namespaces plus a few globals. The surface is
-small on purpose — everything you need, nothing you don't.
+cynth exposes **12** namespace tables plus a few global functions. The
+surface is small on purpose — everything you need, nothing you don't.
 
 ## Namespaces
 
 <CardGroup cols={2}>
   <Card title="cynth" icon="code" href="/api/cynth">
-    Event listeners, metadata, chat, sound.
+    Event listeners, metadata, chat, sound, clipboard.
   </Card>
   <Card title="colour" icon="palette" href="/api/colour">
     Build and transform packed `0xRRGGBBAA` colours.
   </Card>
   <Card title="canvas" icon="paintbrush" href="/api/canvas">
-    Draw text, shapes, fonts, images every frame.
+    Draw text, shapes, shadows, images and world shapes every frame.
   </Card>
   <Card title="menu" icon="sliders" href="/api/menu">
     Add tabs, groups, and controls to the cheat's menu.
   </Card>
   <Card title="game" icon="gamepad" href="/api/game">
-    Local player, teammates, enemies, commands, events.
+    Players, the bomb, grenades, traces, commands, events.
   </Card>
   <Card title="keys" icon="keyboard" href="/api/keys">
     Keyboard and mouse state, with edge detection.
   </Card>
+  <Card title="settings" icon="gear" href="/api/settings">
+    Read and set cynth's own settings.
+  </Card>
   <Card title="store" icon="database" href="/api/store">
     Per-script on-disk key-value storage.
+  </Card>
+  <Card title="files" icon="folder-open" href="/api/files">
+    A folder of the script's own on disk.
+  </Card>
+  <Card title="json" icon="file-code" href="/api/json">
+    Lua values to JSON text and back.
+  </Card>
+  <Card title="vec & maths" icon="square-root-variable" href="/api/maths">
+    Vectors, and the game's angles.
+  </Card>
+  <Card title="web" icon="globe" href="/api/web">
+    HTTP requests, once you allow them.
   </Card>
   <Card title="require" icon="box-open" href="/api/require">
     Load shared modules from `C:\cynth\lua\lib\`.
@@ -43,17 +58,19 @@ small on purpose — everything you need, nothing you don't.
 | `load(text)` | Compile a Lua chunk from source text only. Bytecode is refused. |
 | `require("name.path")` | Load a module from `C:\cynth\lua\lib\name\path.lua`. |
 | `setmetatable(t, mt)` | Standard, but `__gc` finalizer metatables are refused. |
+| `vec(x, y, z)` | Make a 3D vector. See [vec & maths](/api/maths). |
 
 ## Userdata types you'll see
 
 | Type | Where it comes from | Short-lived? |
 | --- | --- | --- |
 | `cynth.listener`, `cynth.game_listener` | `cynth.on`, `game.on` return values | No, until `:cancel()`. |
-| `cynth.tab`, `cynth.group`, `cynth.element` | `menu.tab`, `tab:group`, `group:*` | No. |
-| `cynth.player` | `game.me`, `game.players` | No. |
+| `cynth.tab`, `cynth.group`, `cynth.element` | `menu.tab`, `tab:group`, `group:*` (and `section:*`) | No. |
+| `cynth.player` | `game.me`, `game.players`, a trace's `player` | No. |
 | `cynth.command` | `cynth.on("tick", fn)` argument | **Yes — only valid inside the callback.** |
 | `cynth.event` | `game.on(name, fn)` argument | **Yes — only valid inside the callback.** |
-| `cynth.font`, `cynth.picture` | `canvas.font`, `canvas.picture` | No. |
+| `cynth.font`, `cynth.picture` | `canvas.font`, `canvas.picture`, `canvas.pixels` | No. |
+| `cynth.vec` | `vec`, `maths.forward`, vector maths | No. |
 | `cynth.menu_part` | `menu.design` part callback argument | **Yes — only valid inside that callback.** |
 
 ## Sandbox at a glance
@@ -62,5 +79,7 @@ small on purpose — everything you need, nothing you don't.
   are removed.
 - Each callback has a time budget (frame 100 ms, tick 25 ms, event 25 ms, etc.).
 - The canvas can only draw inside a `"frame"` listener or a `menu.design` part.
+- [`files`](/api/files) reaches only the script's own folder, and
+  [`web`](/api/web) stays off until you allow it.
 
 See [Sandbox & limits](/guides/sandbox) for the full list.

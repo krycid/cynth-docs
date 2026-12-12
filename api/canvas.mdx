@@ -1,6 +1,6 @@
 ---
 title: "canvas"
-description: "Draw text, shapes, fonts, and images every frame."
+description: "Draw text, shapes, shadows, fonts, images, and shapes in the world every frame."
 ---
 
 **Draw-time only.** `canvas` can only draw inside a
@@ -103,6 +103,11 @@ Cubic Bezier from the last point to `(x, y)`.
   Number of straight segments the curve is tessellated into.
 </ParamField>
 
+### `canvas.arc_to(x, y, radius, from, to, segments?)`
+
+Add the points of an arc to the path, so it's stroked or filled with the
+rest. Angles work as in [`canvas.arc`](#canvas-arc-x-y-radius-from-to-colour-thickness-segments).
+
 ### `canvas.stroke(colour, thickness?, closed?)`
 
 Draw and clear the current path as a polyline.
@@ -110,6 +115,15 @@ Draw and clear the current path as a polyline.
 ### `canvas.fill_path(colour)`
 
 Fill the current path as a **convex** polygon and clear it.
+
+```lua
+-- A pie slice: the centre, then an arc.
+cynth.on("frame", function()
+    canvas.path_to(200, 200)
+    canvas.arc_to(200, 200, 40, -90, 30)
+    canvas.fill_path(colour.hex("#C084FC"))
+end)
+```
 
 ```lua
 -- A hand-drawn arrow glyph.
@@ -150,6 +164,21 @@ when `vertical` is truthy.
 
 ### `canvas.circle_fill(x, y, radius, colour, segments?)`
 
+### `canvas.arc(x, y, radius, from, to, colour, thickness?, segments?)`
+
+Part of a circle's outline.
+
+<ParamField path="from, to" type="number" required>
+  Angles in degrees. 0 points right and angles turn **clockwise**, because
+  the screen's y runs down. `to` can be less than `from` (the arc runs the
+  other way).
+</ParamField>
+
+<ParamField path="segments" type="integer">
+  How many straight pieces it's drawn with. Left out, it's as fine as a whole
+  circle of that radius would be, for the part of a circle it is.
+</ParamField>
+
 ```lua
 -- A health bubble over every enemy.
 cynth.on("frame", function()
@@ -183,6 +212,95 @@ end)
 ### `canvas.poly_fill(points, colour)`
 
 Same as `poly`, but filled. At least **3** points, **convex**.
+
+## Shadows
+
+Soft shadows, as cynth's own menu casts them. Draw the shadow first, then
+the shape that casts it on top.
+
+### `canvas.shadow(x, y, w, h, colour, size?, rounding?, offset_x?, offset_y?)`
+
+A shadow round a rectangle. None of it is drawn under the rectangle itself,
+so it works under see-through shapes too.
+
+<ParamField path="size" type="number" default="12">
+  How far the shadow spreads, 0–128 pixels. 0 draws nothing.
+</ParamField>
+
+<ParamField path="rounding" type="number" default="0">
+  The rectangle's corner rounding.
+</ParamField>
+
+<ParamField path="offset_x, offset_y" type="number" default="0">
+  Move the shadow, up to 256 pixels each way.
+</ParamField>
+
+### `canvas.shadow_circle(x, y, radius, colour, size?, offset_x?, offset_y?)`
+
+A shadow round a circle. With no offset, none of it is drawn under the
+circle. With an offset it covers the area under the circle too, so draw a
+solid circle over it.
+
+```lua
+cynth.on("frame", function()
+    canvas.shadow(100, 100, 220, 80, colour(0, 0, 0, 200), 16, 6)
+    canvas.rect_fill(100, 100, 220, 80, colour(24, 24, 28), 6)
+end)
+```
+
+## World shapes
+
+Shapes whose points are positions in the game world (`x, y, z`), drawn where
+the view puts them this frame.
+
+The part of a shape behind you is cut off just in front of the view, so a
+line that runs past you is drawn up to the edge of the screen instead of
+flipping to the wrong place or vanishing. They use the same view as
+[`game.to_screen`](/api/game#game-to_screen-x-y-z): check
+[`game.in_match()`](/api/game#game-in_match) if you only want them in a match.
+
+### `canvas.world_line(x1, y1, z1, x2, y2, z2, colour, thickness?)`
+
+### `canvas.world_circle(x, y, z, radius, colour, thickness?, segments?)`
+
+A ring lying flat at height `z`.
+
+<ParamField path="segments" type="integer" default="48">
+  3–128.
+</ParamField>
+
+### `canvas.world_box(x1, y1, z1, x2, y2, z2, colour, thickness?)`
+
+The edges of a box between two opposite corners, its sides lined up with the
+world's axes.
+
+### `canvas.world_poly(points, colour, thickness?, closed?)`
+
+<ParamField path="points" type="{number,...}" required>
+  Flat list `{ x1, y1, z1, x2, y2, z2, ... }`. At least 2 points, at most **256**.
+</ParamField>
+
+### `canvas.world_poly_fill(points, colour)`
+
+A flat, **convex** shape, filled. At least 3 points, at most 256.
+
+```lua
+-- A ring round your feet.
+cynth.on("frame", function()
+    local me = game.me()
+    if not me then return end
+    local x, y, z = me:origin()
+    if x then
+        canvas.world_circle(x, y, z + 1, 32, colour.hex("#C084FC"), 2)
+    end
+end)
+```
+
+<Note>
+  Shapes made of many lines count for more of the frame's shapes:
+  `world_circle` counts one more for every 8 segments, `world_poly` and
+  `world_poly_fill` one more for every 8 points, and `world_box` counts 3.
+</Note>
 
 ## Fonts
 
@@ -243,8 +361,39 @@ canvas.text(10, 10, "hi", colour.hex("#fff"), { font = f })
 - `w: integer`, `h: integer` — pixel dimensions.
 
 <Warning>
-  **32** pictures per script.
+  **32** pictures per script, counting the ones made with `canvas.pixels`.
+  Loading the same file again doesn't make a second picture.
 </Warning>
+
+### `canvas.pixels(w, h, data)`
+
+Make a picture from your own pixels.
+
+<ParamField path="w, h" type="integer" required>
+  1–**1024** each.
+</ParamField>
+
+<ParamField path="data" type="string" required>
+  Four bytes per pixel (red, green, blue, alpha), row by row from the top:
+  exactly `w * h * 4` bytes.
+</ParamField>
+
+<ResponseField name="returns" type="cynth.picture" />
+
+### `picture:set(data)`
+
+New pixels for a picture made with `canvas.pixels`, the same size. They show
+from the next time it's drawn. Pictures loaded from a file can't be changed.
+
+```lua
+-- A 2 x 2 checker, scaled up.
+local W, B = "\255\255\255\255", "\0\0\0\255"
+local checker = canvas.pixels(2, 2, W .. B .. B .. W)
+
+cynth.on("frame", function()
+    canvas.image(checker, 20, 20, 64, 64)
+end)
+```
 
 ### `canvas.image(picture, x, y, w, h, tint?, u0?, v0?, u1?, v1?)`
 
@@ -266,9 +415,27 @@ cynth.on("frame", function()
 end)
 ```
 
+### `canvas.image_turned(picture, x, y, w, h, angle, tint?)`
+
+Draw a picture rotated about its middle. `x, y, w, h` is where
+`canvas.image` would put it unrotated.
+
+<ParamField path="angle" type="number" required>
+  Degrees, **clockwise**.
+</ParamField>
+
+```lua
+local p = canvas.picture("art/logo.png")
+
+cynth.on("frame", function()
+    canvas.image_turned(p, 20, 20, 64, 64, (cynth.time() * 90) % 360)
+end)
+```
+
 ## Per-frame caps
 
 - **20000** shapes/frame.
 - **4096** points in a single path.
+- **256** points in a world shape.
 - **1024** bytes per `canvas.text` call.
 - **32** nested clips.

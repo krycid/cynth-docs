@@ -1,0 +1,78 @@
+---
+title: "web"
+description: "HTTP requests, once you allow them."
+---
+
+**Off until you allow it.** A script that can reach the web can send anything
+it can read to anyone, so cynth leaves web requests off. Turn them on in
+**Settings → Lua → Actions → Allow web requests**. The choice is saved on
+your computer, not in a config, so loading someone else's config never turns
+it on.
+
+While web requests are off, `web.get` and `web.post` raise an error that says
+so.
+
+## Functions
+
+### `web.get(url, fn, options?)`
+
+### `web.post(url, body, fn, options?)`
+
+Start a request. It's made away from the game's threads, and `fn(response)`
+runs at the start of a later frame, once the answer arrives or the request
+fails.
+
+<ParamField path="url" type="string" required>
+  `http://` or `https://`, no spaces, up to 2048 bytes.
+</ParamField>
+
+<ParamField path="body" type="string" required>
+  `web.post` only. Up to **1 MB**.
+</ParamField>
+
+<ParamField path="fn" type="function" required>
+  `fn(response)`, given a table (below). It has a 500 ms time limit.
+</ParamField>
+
+<ParamField path="options" type="table">
+  - `headers`: `{ ["Name"] = "value", ... }`, up to **16**. A name is letters, digits and `-`; a value is one line.
+  - `timeout`: seconds, 1–30 (10 when left out).
+</ParamField>
+
+<ResponseField name="returns" type="true" />
+
+**Response table**
+
+| Key | Type | Notes |
+| --- | --- | --- |
+| `ok` | boolean | The server answered with a status from 200 to 299. |
+| `status` | integer | The HTTP status, or `0` when the request failed. |
+| `body` | string | The answer's text (empty when the request failed). An answer over **4 MB** counts as failed. |
+| `error` | string \| nil | Why the request failed, e.g. `"the server took too long"`. `nil` when an answer came. |
+
+<Warning>
+  **8** requests at once per script, **16** across all scripts. Unloading a
+  script stops its requests, and their functions are never called.
+</Warning>
+
+```lua
+web.get("https://example.com/", function(response)
+    if response.ok then
+        print("got " .. #response.body .. " bytes")
+    else
+        print("failed: " .. (response.error or response.status))
+    end
+end, { timeout = 5 })
+```
+
+```lua
+-- Send JSON.
+web.post("https://example.com/api", json.encode({ hello = "world" }), function(response)
+    print(response.status)
+end, { headers = { ["Content-Type"] = "application/json" } })
+```
+
+## Clipboard
+
+[`cynth.clipboard`](/api/cynth#cynth-clipboard-text) reads and writes the
+system clipboard. It doesn't need web requests to be on.
