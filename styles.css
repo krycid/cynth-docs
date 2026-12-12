@@ -1,9 +1,32 @@
-/* cynth brand — boxy everywhere + brand accent. Layout stays Mintlify default. */
+/* cynth's menu look on the docs — the menu's own palette and parts, the layout left as Mintlify's.
+
+   Every rule hangs off a hook Mintlify names for custom CSS (data-layout-item, data-component-part)
+   or one of its component classes (.card, .callout, .field, .code-block, .nav-tabs-item, .sidebar-*),
+   never a Tailwind utility class, so an update to Mintlify's markup can't spread a rule site-wide. */
 
 :root {
+  /* the menu's colours (rendering/ui/colors.hpp) */
+  --cynth-window-top: #151515;
+  --cynth-window-bottom: #1F1F1F;
+  --cynth-panel-top: #1F1F1F;
+  --cynth-panel-bottom: #161616;
+  --cynth-border-outer: #040404;
+  --cynth-border: #262626;
   --cynth-accent: #B596EB;
   --cynth-accent-hi: #D4C0F3;
   --cynth-accent-lo: #8F82C5;
+  --cynth-warn: #E87878;
+
+  /* its text: white when on, dimmed when off */
+  --cynth-text: #FFFFFF;
+  --cynth-text-dim: #B3B3B3;
+  --cynth-text-faint: #8A8A8A;
+
+  /* a panel: the gradient, its two line border, and the accent cap along its top */
+  --cynth-panel: linear-gradient(180deg, var(--cynth-panel-top) 0%, var(--cynth-panel-bottom) 100%);
+  --cynth-box: linear-gradient(180deg, var(--cynth-panel-bottom) 0%, var(--cynth-panel-top) 100%);
+  --cynth-rings: 0 0 0 1px var(--cynth-border-outer);
+  --cynth-cap: inset 0 2px 0 var(--cynth-accent), inset 0 3px 0 var(--cynth-border-outer);
 }
 
 /* Square everything — the menu and loader have zero corner rounding. */
@@ -19,13 +42,276 @@
   color: #ffffff;
 }
 
-/* Inline code — accent-tinted so it stands out. */
-.dark :not(pre) > code {
+/* ---------------------------------------------------------------- top bar: the window's title row */
+
+.dark [data-layout-item="topbar"] #navbar-transition {
+  background: var(--cynth-window-top) !important;
+  border-bottom: 1px solid var(--cynth-border) !important;
+  box-shadow: 0 1px 0 var(--cynth-border-outer);
+}
+
+/* the site's name, as the menu's title: the accent */
+.dark [data-layout-item="topbar"] .nav-logo {
+  color: var(--cynth-accent) !important;
+}
+
+/* the tabs, as the menu's "Line" tabs: dimmed until picked, then white over a 2px accent underline */
+.dark [data-layout-item="topbar"] .nav-tabs-item {
+  color: var(--cynth-text-dim) !important;
+}
+
+.dark [data-layout-item="topbar"] .nav-tabs-item:hover,
+.dark [data-layout-item="topbar"] .nav-tabs-item[data-active="true"] {
+  color: var(--cynth-text) !important;
+}
+
+.dark [data-layout-item="topbar"] .nav-tabs-item > div {
+  height: 2px !important;
+}
+
+.dark [data-layout-item="topbar"] .nav-tabs-item[data-active="true"] > div {
+  background: var(--cynth-accent) !important;
+}
+
+/* search, as one of the menu's text boxes */
+.dark [data-layout-item="search-entry"] {
+  background: var(--cynth-box) !important;
+  border: 1px solid var(--cynth-border) !important;
+  box-shadow: var(--cynth-rings) !important;
+}
+
+/* ---------------------------------------------------------------- sidebar: groups and list rows */
+
+/* a group's title on its frame: an accent tick, the title, the accent line on to the edge */
+.dark [data-layout-item="sidebar"] .sidebar-group-header {
+  gap: 8px !important;
+  padding-left: 0 !important;
+  color: var(--cynth-text) !important;
+}
+
+.dark [data-layout-item="sidebar"] .sidebar-group-header::before,
+.dark [data-layout-item="sidebar"] .sidebar-group-header::after {
+  content: "";
+  height: 2px;
+  background: var(--cynth-accent);
+  box-shadow: 0 1px 0 var(--cynth-border-outer);
+}
+
+.dark [data-layout-item="sidebar"] .sidebar-group-header::before {
+  flex: 0 0 8px;
+}
+
+.dark [data-layout-item="sidebar"] .sidebar-group-header::after {
+  flex: 1 1 auto;
+}
+
+/* the rows, as a list of the menu's: dimmed, white under the mouse, the accent when picked */
+.dark [data-layout-item="sidebar"] .sidebar-group a {
+  color: var(--cynth-text-faint) !important;
+  background: transparent !important;
+}
+
+.dark [data-layout-item="sidebar"] .sidebar-group a:hover {
+  color: var(--cynth-text) !important;
+}
+
+.dark [data-layout-item="sidebar"] .sidebar-group a[aria-current="page"] {
+  color: var(--cynth-accent) !important;
+  background: linear-gradient(90deg, rgba(181, 150, 235, 0.10) 0%, rgba(181, 150, 235, 0) 70%) !important;
+  box-shadow: inset 2px 0 0 var(--cynth-accent);
+}
+
+/* ---------------------------------------------------------------- the page */
+
+/* section headings, as the menu's group frames: tick, title, the accent line with its dark edge under it */
+.dark [data-layout-item="content"] h2:not([data-component-part]) {
+  align-items: center;
+  gap: 10px;
+  border: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+.dark [data-layout-item="content"] h2:not([data-component-part])::before,
+.dark [data-layout-item="content"] h2:not([data-component-part])::after {
+  content: "";
+  height: 2px;
+  background: var(--cynth-accent);
+  box-shadow: 0 1px 0 var(--cynth-border-outer);
+}
+
+.dark [data-layout-item="content"] h2:not([data-component-part])::before {
+  flex: 0 0 10px;
+  order: -1;
+}
+
+.dark [data-layout-item="content"] h2:not([data-component-part])::after {
+  flex: 1 1 24px;
+}
+
+/* a function's heading: its signature in one of the menu's boxes */
+.dark [data-layout-item="content"] h3 code,
+.dark [data-layout-item="content"] h4 code {
+  background: var(--cynth-box) !important;
+  border: 1px solid var(--cynth-border) !important;
+  box-shadow: var(--cynth-rings);
+  color: var(--cynth-text) !important;
+  padding: 0.15em 0.55em !important;
+}
+
+/* inline code in text: a small box, the accent's light tint */
+.dark [data-layout-item="content"] :not(pre) > code {
+  background: var(--cynth-panel-bottom) !important;
+  border: 1px solid var(--cynth-border) !important;
   color: var(--cynth-accent-hi);
 }
 
-/* h2 section headings get a thin accent rule under them. */
-.dark h2 {
-  border-bottom: 1px solid rgba(181, 150, 235, 0.15);
-  padding-bottom: 0.4rem;
+/* code blocks: a panel */
+.dark [data-layout-item="content"] .code-block {
+  background: var(--cynth-panel) !important;
+  border: 1px solid var(--cynth-border);
+  box-shadow: var(--cynth-rings) !important;
+  --tw-ring-color: transparent !important;
+}
+
+.dark [data-layout-item="content"] [data-component-part="code-block-root"] {
+  background: transparent !important;
+}
+
+/* the fade under the copy button is made from the code's old background: from the panel's top colour instead */
+.dark [data-layout-item="content"] .code-block [data-fade-overlay] {
+  --fade-color-light: var(--cynth-panel-top) !important;
+  --fade-color-dark: var(--cynth-panel-top) !important;
+}
+
+/* tables: a panel with the accent cap, rows parted by the menu's lines */
+.dark [data-layout-item="content"] table {
+  background: var(--cynth-panel);
+  border: 1px solid var(--cynth-border) !important;
+  box-shadow: var(--cynth-cap), var(--cynth-rings);
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.dark [data-layout-item="content"] thead th {
+  color: var(--cynth-text) !important;
+  padding-top: 0.7rem;
+  border-bottom: 1px solid var(--cynth-border) !important;
+}
+
+.dark [data-layout-item="content"] tbody td {
+  border-top: 1px solid var(--cynth-border) !important;
+  border-bottom: 0 !important;
+}
+
+.dark [data-layout-item="content"] tbody tr:first-child td {
+  border-top: 0 !important;
+}
+
+/* the text off the panel's edges, as the menu's rows sit inside their group */
+.dark [data-layout-item="content"] th:first-child,
+.dark [data-layout-item="content"] td:first-child {
+  padding-left: 0.9rem !important;
+}
+
+.dark [data-layout-item="content"] th:last-child,
+.dark [data-layout-item="content"] td:last-child {
+  padding-right: 0.9rem !important;
+}
+
+/* callouts: a panel with a cap - the accent, or the menu's warning red for a warning */
+.dark [data-layout-item="content"] .callout[data-callout-type] {
+  background: var(--cynth-panel) !important;
+  border: 1px solid var(--cynth-border) !important;
+  box-shadow: var(--cynth-cap), var(--cynth-rings);
+}
+
+.dark [data-layout-item="content"] .callout[data-callout-type="warning"],
+.dark [data-layout-item="content"] .callout[data-callout-type="danger"] {
+  box-shadow: inset 0 2px 0 var(--cynth-warn), inset 0 3px 0 var(--cynth-border-outer), var(--cynth-rings);
+}
+
+.dark [data-layout-item="content"] .callout [data-component-part="callout-content"] {
+  color: var(--cynth-text-dim) !important;
+}
+
+.dark [data-layout-item="content"] .callout [data-component-part="callout-icon"] {
+  color: var(--cynth-accent) !important;
+}
+
+.dark [data-layout-item="content"] .callout[data-callout-type="warning"] [data-component-part="callout-icon"],
+.dark [data-layout-item="content"] .callout[data-callout-type="danger"] [data-component-part="callout-icon"] {
+  color: var(--cynth-warn) !important;
+}
+
+.dark [data-layout-item="content"] .callout [data-component-part="callout-icon"] svg {
+  color: inherit !important;
+}
+
+/* parameter and return rows: the menu's rows and its small boxes */
+.dark [data-layout-item="content"] .field {
+  border-color: var(--cynth-border) !important;
+}
+
+.dark [data-layout-item="content"] [data-component-part="field-info-pill"],
+.dark [data-layout-item="content"] [data-component-part="field-required-pill"] {
+  background: var(--cynth-box) !important;
+  border: 1px solid var(--cynth-border) !important;
+  color: var(--cynth-text-dim) !important;
+}
+
+.dark [data-layout-item="content"] [data-component-part="field-required-pill"] {
+  color: var(--cynth-warn) !important;
+}
+
+/* cards: the menu's groups - a panel with the accent cap, brighter under the mouse */
+.dark [data-layout-item="content"] .card {
+  background: var(--cynth-panel) !important;
+  border: 1px solid var(--cynth-border) !important;
+  box-shadow: var(--cynth-cap), var(--cynth-rings);
+  transition: filter 0.15s ease;
+}
+
+.dark [data-layout-item="content"] .card[role="link"]:hover {
+  filter: brightness(1.15);
+}
+
+.dark [data-layout-item="content"] [data-component-part="card-icon"] {
+  color: var(--cynth-accent) !important;
+}
+
+.dark [data-layout-item="content"] [data-component-part="card-icon"] svg {
+  background-color: var(--cynth-accent) !important;
+}
+
+.dark [data-layout-item="content"] [data-component-part="card-title"] {
+  color: var(--cynth-text) !important;
+}
+
+/* ---------------------------------------------------------------- right rail and page foot */
+
+/* "on this page", as a list of the menu's */
+.dark [data-layout-item="toc"] [data-layout-item="toc-item-link"] {
+  color: var(--cynth-text-faint) !important;
+}
+
+.dark [data-layout-item="toc"] [data-layout-item="toc-item-link"]:hover {
+  color: var(--cynth-text) !important;
+}
+
+.dark [data-layout-item="toc"] [data-layout-item="toc-item"][data-active="true"] > [data-layout-item="toc-item-link"],
+.dark [data-layout-item="toc"] [data-layout-item="toc-item-link"][aria-current] {
+  color: var(--cynth-accent) !important;
+}
+
+/* previous / next, as the menu's buttons */
+.dark [data-layout-item="pagination"] a {
+  background: var(--cynth-box) !important;
+  border: 1px solid var(--cynth-border) !important;
+  box-shadow: var(--cynth-rings);
+  padding: 0.6rem 0.9rem !important;
+  transition: filter 0.15s ease;
+}
+
+.dark [data-layout-item="pagination"] a:hover {
+  filter: brightness(1.25);
 }
