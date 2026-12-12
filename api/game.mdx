@@ -1,6 +1,6 @@
 ---
 title: "game"
-description: "Players and hitboxes, your weapon and movement, the bomb, grenades, the scoreboard, traces, simulated shots, the camera, console variables, user commands, and game events."
+description: "Players and hitboxes, your weapon and movement, the bomb, grenades, the scoreboard, traces, simulated shots, the camera, chat lines and console commands, console variables, user commands, and game events."
 ---
 
 **Snapshots refresh each frame.** All `player` fields reflect the start of
@@ -437,13 +437,55 @@ Write a console variable's value.
   callbacks run. Only your game's copy changes.
 - It's restored to what it was when the last script that changed it stops
   (unloaded, or stopped by an error).
-- 64-bit whole numbers, text, colours and vectors can't be written.
+- 64-bit whole numbers, text, colours and vectors can't be written. For a
+  text variable, run it as a command with [`game.command`](#game-command-text).
 - It raises an error when the game has no such variable, the value is the
   wrong kind, or cynth can't tell kinds in this version of the game.
 
 <Warning>
   **64** variables changed at once, across all scripts.
 </Warning>
+
+### `game.convar_info(name)`
+
+Everything the game keeps about a console variable, read where the game's own
+`help` command reads it.
+
+<ParamField path="name" type="string" required>
+  As for [`game.convar`](#game-convar-name-kind).
+</ParamField>
+
+<ResponseField name="returns" type="table | nil">
+  `nil` when the game has no such variable, else the table below.
+</ResponseField>
+
+| Key | Type | Notes |
+| --- | --- | --- |
+| `name` | string | |
+| `kind` | string \| nil | `"toggle"`, `"whole"`, `"number"` or `"text"`, as `game.convar` reads it. `nil` for a kind cynth doesn't read (a colour, a vector). |
+| `type` | integer \| nil | The game's own number for the variable's type. `nil` when cynth can't tell kinds in this version of the game. |
+| `value` | any \| nil | Its value now, as `game.convar` gives it. |
+| `default` | any \| nil | The value the game ships it with. |
+| `min`, `max` | any \| nil | Its bounds. `nil` where it has none. |
+| `help` | string | Its help text, up to 1024 bytes. Anything unprintable shows as `?`. |
+| `flags` | `{string,...}` | The names the game's `help` command gives its flags, one for each it has: `"game"`, `"client"`, `"archive"`, `"notify"`, `"singleplayer"`, `"cheat"`, `"replicated"`, `"server_can_execute"`, `"clientcmd_can_execute"`, `"userinfo"` and `"per_user"`. |
+| `flag_bits` | integer | All its flags as one number, the unnamed ones included. |
+
+- `default`, `min`, `max`, `help`, `flags` and `flag_bits` are only there once
+  cynth has checked where this version of the game keeps them: it compares
+  `sv_gravity`'s and `sv_maxspeed`'s defaults with the 800 and 320 the game
+  ships. If they don't match, the table has `name`, `kind`, `type` and `value`
+  alone, and the game's console says why, once.
+- It can be called from any listener.
+
+```lua
+local info = game.convar_info("sv_airaccelerate")
+
+if info then
+    print(info.name .. " = " .. tostring(info.value) .. " (default " .. tostring(info.default) .. ")")
+    print("flags: " .. table.concat(info.flags or {}, ", "))
+end
+```
 
 ### `game.on(name, fn)`
 
@@ -659,6 +701,82 @@ game.on("player_death", function(event)
         game.healthshot_effect(2)
     end
 end)
+```
+
+## Chat and console
+
+### `game.say(text, team?)`
+
+Say a line in the match's chat as you, as the game's own `say` does, or
+`say_team` for your team. Everyone it goes to sees it.
+
+<ParamField path="text" type="string" required>
+  The line. It goes into the game's command as text, so cynth changes what
+  could break out of it: a `"` becomes `'`, a `;` becomes a full-width `；`, and
+  a line break or any other control character becomes a space. It's trimmed at
+  both ends and cut at **255** bytes, never inside a character.
+</ParamField>
+
+<ParamField path="team" type="boolean" default="false">
+  `true` to say it to your team alone.
+</ParamField>
+
+<ResponseField name="returns" type="boolean">
+  `true` when it's on its way. `false` outside a match, for a line with
+  nothing in it, when cynth couldn't find the game's command function, or when
+  **256** commands and chat lines are already waiting.
+</ResponseField>
+
+- It goes out at the game's next frame, through the same command function the
+  game runs its own commands with. A line asked for in a match that has ended
+  by then is dropped.
+- There's no rate limit. The one cap is the **256** that can wait for the same
+  frame, across all scripts, and every frame sends them all.
+- It can be called from any listener.
+
+```lua
+-- A line in chat after each of your kills (not your own death).
+game.on("player_death", function(e)
+    local attacker = e:player("attacker")
+    local victim = e:player("userid")
+
+    if attacker and attacker.me and not (victim and victim.me) then
+        game.say("nice one")
+    end
+end)
+```
+
+### `game.command(text)`
+
+Run console commands from the game's next frame, through the game's own client
+command function, in a match or not.
+
+<ParamField path="text" type="string" required>
+  One command, or several on a line: the line is cut at each `;` outside
+  quotes and at each line break, as the console cuts one. **32** commands per
+  line, **510** bytes per command.
+</ParamField>
+
+<ResponseField name="returns" type="boolean">
+  `true` when they're on their way. `false` for a line with nothing in it, when
+  cynth couldn't find the game's command function, or when there isn't room
+  for the whole line among the **256** waiting (then none of it runs).
+</ResponseField>
+
+- A command that starts with `+` or `-` (holding a button, like `+jump`) is
+  refused with an error, and so is a line with too many commands or a command
+  that's too long. Nothing of a refused line runs.
+- They run in the order given, in the same queue as `game.say`'s lines.
+- There's no rate limit, and nothing else is refused: a script can run `quit`
+  or `disconnect` like any other command.
+- To set a text variable, run it as a command: `game.command('name "value"')`.
+
+<Warning>
+  Only chat lines (through `game.say`) have been tried in game so far.
+</Warning>
+
+```lua
+game.command("cl_crosshairsize 2; cl_crosshairgap -1")
 ```
 
 ## Player userdata (`cynth.player`)

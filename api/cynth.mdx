@@ -174,7 +174,8 @@ cynth.sound("sounds/ui/coin_pickup_01", 70)
 
 ### `cynth.chat(text, colour?)`
 
-Write a local chat line as `cynth » text`. Only you see it.
+Write a local chat line as `cynth » text`. Only you see it. To say something
+in the match's chat as you, use [`game.say`](/api/game#game-say-text-team).
 
 <ParamField path="text" type="string" required>
   Message to show. Empty string returns `false`.

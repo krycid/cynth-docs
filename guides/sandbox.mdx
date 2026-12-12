@@ -98,6 +98,9 @@ Exceeding a budget stops the script with an error.
 - `cynth.notify` — 4 at once, +1/s refill.
 - `cynth.set_name` and `cynth.reset_name` together — 2 at once, +1/s refill.
 - `cynth.panorama` — 8 at once, +4/s refill.
+- `game.say` and `game.command` have no rate limit. **256** commands and chat
+  lines can wait for the game's next frame, across all scripts, and every frame
+  sends them all.
 - When exceeded, the call returns `false` and nothing is sent.
 - Sounds, chat lines, notifications and panorama calls are also refused
   (`false`) while **16** of that kind, across all scripts, are still waiting to
