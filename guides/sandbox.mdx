@@ -28,7 +28,7 @@ Finalizers on Lua-created userdata are unavailable.
 | Loading the script (its top level) | 2000 ms |
 | `cynth.on("frame", fn)` | 100 ms |
 | `cynth.on("tick", fn)` | 25 ms |
-| `cynth.on("trick", fn)` | 25 ms |
+| A move's listener (`cynth.on("edgebug", fn)` and the rest) | 25 ms |
 | `game.on(event, fn)` | 25 ms |
 | `group:button(..., fn)` click | 500 ms |
 | `element:on_change(fn)` | 100 ms |
@@ -67,7 +67,7 @@ Exceeding a budget stops the script with an error.
 - **16** timed presses per command, across all scripts (a tap counts 2).
 - **512** predicted ticks per command, across all scripts.
 - **256** traces per listener call, across all scripts. Traces work only in
-  `"tick"`, `"trick"` and `game.on` listeners.
+  `"tick"`, [move](/api/cynth#moves) and `game.on` listeners.
 - **16** simulated shots (`game.bullet`, `player:damage`) per listener call,
   across all scripts, on the game's thread only. They have a budget of their
   own, apart from cynth's aimbot's.

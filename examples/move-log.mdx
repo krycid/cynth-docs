@@ -1,0 +1,98 @@
+---
+title: "Move log"
+description: "Every move cynth pulls off, logged to a CSV file with map, speed and position."
+---
+
+Logs every move cynth's movement features pull off to `moves.csv` in the script's folder (`C:\cynth\lua\data\move_log\`): the time, the map, the move, an edgebug's kind, the speed you had and where you were. The last eight are listed in the menu, newest first. **Notify** posts each one as a notification too, and **Clear the list** empties the menu's list (the file is kept).
+
+**It uses:** [`cynth.on("edgebug") and the other moves`](/api/cynth#moves), [`files`](/api/files), [`group:list`](/api/menu#grouplist-label-options-picked-rows), [`element.options`](/api/menu#changing-options), [`group:folder`](/api/menu#groupfolder-label).
+
+Save it as `C:\cynth\lua\move_log.lua` and load it from **Settings → Lua**. Its controls go in the **Examples** tab.
+
+```lua move_log.lua
+-- move_log.lua
+-- Every move cynth's movement features pull off, written to
+-- moves.csv (the time, the map, the move, your speed and where you
+-- were) in C:\cynth\lua\data\move_log\. The last eight are listed
+-- in the menu.
+
+local group = menu.tab("Examples"):group("Move log")
+
+local enabled = group:toggle({ "Log moves", id = "log_on" }, true)
+local announce = group:toggle({ "Notify", id = "log_notify" }, false)
+local recent = group:list(
+    { "Last moves", id = "log_recent" }, {}, nil, 8)
+
+local lines = {} -- the menu's list, newest first
+local count = 0
+
+group:folder("Open the log's folder")
+
+group:button("Clear the list", function()
+    lines = {}
+    recent.options = {}
+end)
+
+if not files.exists("moves.csv") then
+    files.write("moves.csv", "time,map,move,kind,speed,x,y,z\n")
+end
+
+-- one move's line in the file and the list. move's speed and place
+-- are nil when cynth could not tell where it happened: they are left
+-- empty then, rather than written as 0
+local function log(name, move)
+    if not enabled.value then
+        return
+    end
+
+    count = count + 1
+
+    local speed, where = nil, ",,,"
+
+    if move.speed then
+        speed = ("%.0f u/s"):format(move.speed)
+        where = ("%.0f,%.0f,%.0f,%.0f"):format(
+            move.speed, move.x, move.y, move.z)
+    end
+
+    local time = os.date("%Y-%m-%d %H:%M:%S")
+    files.append("moves.csv", ("%s,%s,%s,%s,%s\n"):format(
+        time, game.map(), name, move.kind or "", where))
+
+    -- a list's rows must differ: each starts with its number
+    local row = ("#%d  %s"):format(count, name)
+
+    if speed then
+        row = row .. "  " .. speed
+    end
+
+    table.insert(lines, 1, row)
+
+    while #lines > 8 do
+        table.remove(lines)
+    end
+
+    recent.options = lines
+
+    if announce.value then
+        cynth.notify(name, speed)
+    end
+end
+
+-- every move is an event of its own: the same logger for each
+local names = { "edgebug", "jumpbug", "pixelsurf", "texturebug",
+    "wallsurf", "risebug", "edgejump", "longjump", "minijump" }
+
+for _, name in ipairs(names) do
+    cynth.on(name, function(move)
+        log(name, move)
+    end)
+end
+```
+
+## How it works
+
+- Every move is an event of its own: the script hands each to the same logger, with the move's name.
+- A move's listener runs on the game's thread, and `files` and menu controls can be used from it.
+- A list's rows must all differ, so each starts with its number. Two of the same move at the same speed would otherwise make the same text and raise an error.
+- A move cynth couldn't place gets empty speed and position fields in the file rather than zeros.

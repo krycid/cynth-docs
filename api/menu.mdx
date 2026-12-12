@@ -1,6 +1,6 @@
 ---
 title: "menu"
-description: "Add tabs, groups, and controls to the cheat's menu."
+description: "Add tabs, groups, and controls to the cheat's menu - or rows to its own groups."
 ---
 
 **Setup is load-time; values are live.** Create tabs, groups, and controls at
@@ -28,8 +28,54 @@ Get-or-create a tab.
 
 <Warning>
   Reserved names: `Combat`, `Visuals`, `Skins`, `Misc`, `Settings`. Script
-  tabs can't collide with the cheat's own. **8** script tabs globally.
+  tabs can't collide with the cheat's own. **8** script tabs globally. To add
+  rows to one of cynth's own groups, use [`menu.group`](#menu-group-tab-page-group).
 </Warning>
+
+When scripts have more tabs than fit in the top bar, cynth's own tabs stay
+where they are and the scripts' tabs scroll left and right with the mouse
+wheel over the tab row.
+
+### `menu.group(tab, page?, group)`
+
+One of cynth's own groups, to add your rows to. They go at the bottom of the
+group, under cynth's own rows, which never move for them.
+
+<ParamField path="tab, page, group" type="string" required>
+  The names as cynth's menu shows them, in any case. Leave the page out for a
+  tab without pages (Combat): `menu.group("Combat", "Aimbot")`.
+</ParamField>
+
+<ResponseField name="returns" type="cynth.group">
+  A group like [`tab:group`](#tabgroup-name)'s: every control below works in it.
+  A name that isn't one of cynth's groups raises an error that lists the real
+  ones.
+</ResponseField>
+
+- Several scripts can add to the same group: their rows stack in the order the
+  scripts load.
+- Values are saved in configs like any script control's, and the rows go
+  when the script unloads.
+- A group whose rows don't all fit scrolls with the mouse wheel, as cynth's
+  groups do.
+
+| Tab | Page | Groups |
+| --- | --- | --- |
+| Combat | | Aimbot, Autofire, Triggerbot, Misc |
+| Visuals | Enemies | Player ESP, Chams / Glow |
+| Visuals | Local | Chams, View |
+| Visuals | World | World, Grenades & bomb, Post processing |
+| Visuals | Movement | Indicators, Graphs, Positions, Fonts |
+| Misc | General | Misc, HUD, Panorama |
+| Misc | Movement | Main, Misc |
+| Settings | Configs | Config, Actions |
+| Settings | Lua | Scripts, Actions |
+
+```lua
+-- A toggle under Visuals > Local > View, below cynth's own rows there.
+local view = menu.group("Visuals", "Local", "View")
+local tint = view:toggle({ "Tint the view", id = "tint" }, false)
+```
 
 ### `menu.accent()`
 

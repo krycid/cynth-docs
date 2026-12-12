@@ -4,9 +4,10 @@ description: "Core: event listeners, metadata, chat, sound, notifications, your 
 ---
 
 **Available anywhere.** The `cynth` table is where lifecycle lives —
-subscribing to the four script events (`frame`, `tick`, `trick`, `unload`),
-sending feedback to the user (chat, sound, cynth's own notifications), changing
-your name, and running JavaScript in the game's own UI.
+subscribing to the script events (`frame`, `tick`, `unload`, and one for each
+[move](#moves) cynth's movement features pull off), sending feedback to the
+user (chat, sound, cynth's own notifications), changing your name, and running
+JavaScript in the game's own UI.
 
 See also: [`game.on`](/api/game#game-on-name-fn) for CS2 engine events,
 [`menu.tab`](/api/menu#menu-tab-name) for adding UI.
@@ -53,7 +54,8 @@ end)
 Subscribe to one of the script lifecycle events.
 
 <ParamField path="event" type="string" required>
-  `"frame"`, `"tick"`, `"trick"`, or `"unload"`.
+  `"frame"`, `"tick"`, `"unload"`, or one of the [moves](#moves) (`"edgebug"`,
+  `"wallsurf"`, ...).
 </ParamField>
 
 <ParamField path="fn" type="function" required>
@@ -68,8 +70,8 @@ Subscribe to one of the script lifecycle events.
 | --- | --- | --- |
 | `"frame"` | `fn(dt: number)` | Every frame the game renders. **Only time the `canvas` can draw.** |
 | `"tick"` | `fn(cmd: cynth.command)` | Once per outgoing usercmd, on the game thread. |
-| `"trick"` | `fn(name: string, detail: string \| nil, info: table \| nil)` | Each time one of cynth's own movement features pulls off its trick, on the game thread. |
 | `"unload"` | `fn()` | When the script is unloaded. Not called if an error killed the script. |
+| `"edgebug"`, `"wallsurf"`, ... | `fn(move: table)` | Each time one of cynth's own movement features pulls that move off, on the game thread. See [Moves](#moves). |
 
 ```lua
 local paint = cynth.on("frame", function(dt)
@@ -80,48 +82,66 @@ end)
 paint:cancel()
 ```
 
-### Tricks
+### Moves
 
-`name` is one of:
+Each move cynth's own movement features pull off is an event of its own,
+named for the move. Listen to the ones you want:
 
-| `name` | `detail` |
+| Event | When |
 | --- | --- |
-| `"edgebug"` | `"advanced"`, `"assisted"` or `nil` |
-| `"jumpbug"` | `nil` |
-| `"pixelsurf"` | `nil` |
-| `"texturebug"` | `nil` |
-| `"wallsurf"` | `nil` |
-| `"risebug"` | `nil` |
-| `"edgejump"` | `nil` |
-| `"longjump"` | `nil` |
-| `"minijump"` | `nil` |
+| `"edgebug"` | An edgebug. |
+| `"jumpbug"` | A jumpbug. |
+| `"pixelsurf"` | A pixelsurf. |
+| `"texturebug"` | A texturebug. |
+| `"wallsurf"` | A wallsurf. |
+| `"risebug"` | A risebug. |
+| `"edgejump"` | An edge jump. |
+| `"longjump"` | A long jump. |
+| `"minijump"` | A mini jump. |
 
-`info` is where you were and how you moved as the command cynth counted the
-trick in began (cynth's own start of that command, past the commands not
-predicted yet). It's `nil` when cynth couldn't tell.
+Each listener is called with one table:
 
 | Key | Type | Notes |
 | --- | --- | --- |
-| `x`, `y`, `z` | number | Your position. |
-| `vx`, `vy`, `vz` | number | Your velocity. |
-| `speed` | number | Horizontal speed, as `cmd.speed` and `player.speed` measure it. |
+| `kind` | string \| nil | An edgebug's: `"advanced"` or `"assisted"`, when it was one. `nil` otherwise, and for every other move. |
+| `x`, `y`, `z` | number \| nil | Your position. |
+| `vx`, `vy`, `vz` | number \| nil | Your velocity. |
+| `speed` | number \| nil | Horizontal speed, as `cmd.speed` and `player.speed` measure it. |
 
-A `"trick"` listener has a 25 ms time limit. Like `"tick"`, it runs on the
-game's thread, so it can use [`game.trace`](/api/game#game-trace-x1-y1-z1-x2-y2-z2-kind)
+The position, velocity and speed are where you were and how you moved as the
+command cynth counted the move in began (cynth's own start of that command,
+past the commands not predicted yet). They're all `nil` when cynth couldn't
+tell.
+
+A move listener has a 25 ms time limit. Like `"tick"`, it runs on the game's
+thread, so it can use [`game.trace`](/api/game#game-trace-x1-y1-z1-x2-y2-z2-kind)
 and [`game.bullet`](/api/game#game-bullet-x1-y1-z1-x2-y2-z2) but can't draw.
 
 ```lua
 local count = 0
 
-cynth.on("trick", function(name, detail, info)
+cynth.on("edgebug", function(move)
     count = count + 1
-    local what = detail and (name .. " (" .. detail .. ")") or name
-    local speed = info and ("%.0f u/s"):format(info.speed) or nil
+    local what = move.kind and ("edgebug (" .. move.kind .. ")") or "edgebug"
+    local speed = move.speed and ("%.0f u/s"):format(move.speed) or nil
     cynth.notify(("%s #%d"):format(what, count), speed)
 end)
 ```
 
-See the [trick log](/examples/trick-log) for a whole script built on it.
+To hear every move, listen to each by name:
+
+```lua
+local moves = { "edgebug", "jumpbug", "pixelsurf", "texturebug", "wallsurf",
+                "risebug", "edgejump", "longjump", "minijump" }
+
+for _, name in ipairs(moves) do
+    cynth.on(name, function(move)
+        print(name, move.speed or "speed not known")
+    end)
+end
+```
+
+See the [move log](/examples/move-log) for a whole script built on them.
 
 <Warning>
   Each `(script, event)` pair can have at most **64** live listeners, and

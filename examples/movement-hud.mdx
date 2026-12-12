@@ -1,11 +1,11 @@
 ---
 title: "Movement HUD"
-description: "Speed, the speed a hit leaves you and stamina as bars on a blurred panel, with trick notifications."
+description: "Speed, the speed a hit leaves you and stamina as bars on a blurred panel, with a notification for each move."
 ---
 
-A blurred panel, centred, at the height its **Height** slider sets, with your speed against the game's max speed for you, the share of your speed a hit leaves you, and your stamina. Your best speed is kept between sessions, and every trick cynth's movement features pull off posts a notification with the speed you had.
+A blurred panel, centred, at the height its **Height** slider sets, with your speed against the game's max speed for you, the share of your speed a hit leaves you, and your stamina. Your best speed is kept between sessions, and every move cynth's movement features pull off posts a notification with the speed you had.
 
-**It uses:** [`game.movement`](/api/game#game-movement), [`cynth.on("trick")`](/api/cynth#tricks), [`cynth.notify`](/api/cynth#cynth-notify-text-accent), [`canvas.gradient`](/api/canvas#canvas-gradient-x-y-w-h-from-to-direction-rounding-corners), [`canvas.glow_line`](/api/canvas#canvas-glow_line-x1-y1-x2-y2-colour-size-width), [`store`](/api/store).
+**It uses:** [`game.movement`](/api/game#game-movement), [`cynth.on("edgebug") and the other moves`](/api/cynth#moves), [`cynth.notify`](/api/cynth#cynth-notify-text-accent), [`canvas.gradient`](/api/canvas#canvas-gradient-x-y-w-h-from-to-direction-rounding-corners), [`canvas.glow_line`](/api/canvas#canvas-glow_line-x1-y1-x2-y2-colour-size-width), [`store`](/api/store).
 
 Save it as `C:\cynth\lua\movement_hud.lua` and load it from **Settings → Lua**. Its controls go in the **Examples** tab.
 
@@ -13,21 +13,21 @@ Save it as `C:\cynth\lua\movement_hud.lua` and load it from **Settings → Lua**
 -- movement_hud.lua
 -- Your speed, the speed a hit leaves you and your stamina as bars
 -- on a blurred panel, your best speed kept between sessions, and a
--- notification for every trick cynth's movement features pull off.
+-- notification for every move cynth's movement features pull off.
 
 local group = menu.tab("Examples"):group("Movement HUD")
 
 local enabled = group:toggle({ "Movement HUD", id = "hud_on" }, true)
 local accent = enabled:swatch(colour(181, 150, 235), "rotate")
-local notify_tricks = group:toggle(
-    { "Notify tricks", id = "hud_tricks" }, true)
+local notify_moves = group:toggle(
+    { "Notify moves", id = "hud_moves" }, true)
 local height = group:slider(
     { "Height", id = "hud_y" }, 0, 100, 70, 0, " %")
 
 local white = colour(235, 235, 240)
 local dim = colour(150, 150, 160)
 local best = store.get("best_speed", 0)
-local tricks = 0
+local moves = 0
 
 -- the game's own most stamina, read once: false when it has no
 -- such variable (or cynth can't read it)
@@ -43,22 +43,29 @@ local function most_stamina()
     return stamina_most
 end
 
--- info: where you were and how fast you went as the command the
--- trick was counted in began
-cynth.on("trick", function(name, detail, info)
-    tricks = tricks + 1
+-- every move is an event of its own: one listener for each. move
+-- says where you were and how fast you went as the command it was
+-- counted in began, and an edgebug's kind
+local names = { "edgebug", "jumpbug", "pixelsurf", "texturebug",
+    "wallsurf", "risebug", "edgejump", "longjump", "minijump" }
 
-    if notify_tricks.value then
-        local what = name
+for _, name in ipairs(names) do
+    cynth.on(name, function(move)
+        moves = moves + 1
 
-        if detail then
-            what = name .. " (" .. detail .. ")"
+        if notify_moves.value then
+            local what = name
+
+            if move.kind then
+                what = name .. " (" .. move.kind .. ")"
+            end
+
+            local speed = move.speed
+                and ("%.0f u/s"):format(move.speed)
+            cynth.notify(what, speed)
         end
-
-        local speed = info and ("%.0f u/s"):format(info.speed) or nil
-        cynth.notify(what, speed)
-    end
-end)
+    end)
+end
 
 -- a label, and a bar under it `amount` (0 to 1) of the way across
 local function bar(x, y, w, label, amount, from, to)
@@ -104,7 +111,7 @@ cynth.on("frame", function()
     canvas.text(x + 12, y + 10, ("%.0f u/s"):format(speed), white,
         { size = 18, bold = true })
     canvas.text(x + pw - 12, y + 14,
-        ("best %.0f   tricks %d"):format(best, tricks), dim,
+        ("best %.0f   moves %d"):format(best, moves), dim,
         { size = 12, align = "right" })
 
     -- speed against the game's max speed for you now
@@ -135,6 +142,6 @@ end)
 ## How it works
 
 - The accent swatch starts in the picker's **Rotate** mode, so the line turns round the colour wheel. Pick **Static** in its picker to stop it; the choice is saved with the config.
-- A trick's `info` is the speed and position as the command cynth counted the trick in began. It's `nil` when cynth couldn't tell, which is why the notification falls back to no accent text.
+- Every move is an event of its own, so the script listens to each by name with the same function. A move's `speed` and position are as the command cynth counted it in began. They're `nil` when cynth couldn't tell, which is why the notification falls back to no accent text.
 - `sv_staminamax` is read once under `pcall`. `game.convar` raises an error for a variable whose kind cynth can't tell, and returns `nil` when the game has no such variable: either way the stamina bar is left out.
 - Every field of `game.movement()` can be `nil` on a build of the game that lacks it, so each bar checks its own.

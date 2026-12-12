@@ -19,7 +19,7 @@ surface is small on purpose — everything you need, nothing you don't.
     Draw text, shapes, gradients, shadows, glows, a blur, images and world shapes every frame.
   </Card>
   <Card title="menu" icon="sliders" href="/api/menu">
-    Add tabs, groups, and controls to the cheat's menu.
+    Add tabs, groups, and controls to the cheat's menu, or rows to its own groups.
   </Card>
   <Card title="game" icon="gamepad" href="/api/game">
     Players and hitboxes, your weapon and movement, traces, simulated shots, the camera, commands, events.
@@ -80,7 +80,7 @@ surface is small on purpose — everything you need, nothing you don't.
 - Each callback has a time budget (frame 100 ms, tick 25 ms, event 25 ms, etc.).
 - The canvas can only draw inside a `"frame"` listener or a `menu.design` part.
 - Traces, simulated shots and `game.set_view` run only on the game's thread
-  (`"tick"`, `"trick"` and `game.on` listeners).
+  (`"tick"`, [move](/api/cynth#moves) and `game.on` listeners).
 - [`files`](/api/files) reaches only the script's own folder, and
   [`web`](/api/web) and [`cynth.panorama`](/api/cynth#cynth-panorama-code-where)
   stay off until you allow them.

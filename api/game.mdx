@@ -108,7 +108,7 @@ it). The camera moves, and the commands after it are built from the new view.
   `true` if set, `false` when there's no view to set yet.
 </ResponseField>
 
-- Only inside `"tick"`, `"trick"` and `game.on` listeners, on the game's
+- Only inside `"tick"`, [move](/api/cynth#moves) and `game.on` listeners, on the game's
   thread. Anywhere else it raises an error.
 - The command a `"tick"` listener is handed was built before the call, so it
   keeps its own angles. Set `cmd.pitch` and `cmd.yaw` to turn that one too.
@@ -369,7 +369,7 @@ It finds what would stop you: the ground, a wall, a clip brush.
 | `part` | string \| nil | `game.trace` only: the hitbox of that player the line meets first, within the line. One of the [hitbox parts](#hitboxes), `nil` when it meets none. |
 
 <Warning>
-  Traces only work inside `"tick"`, `"trick"` and `game.on` listeners, which
+  Traces only work inside `"tick"`, [move](/api/cynth#moves) and `game.on` listeners, which
   run on the game's thread. Anywhere else they raise an error. **256** traces
   per listener call, across all scripts.
 </Warning>
@@ -491,7 +491,7 @@ It's one bullet: a shotgun's shot is several. For what your weapon would do to
 one player, see [`player:damage(part)`](#playerdamage-part).
 
 <Warning>
-  Shots run only inside `"tick"`, `"trick"` and `game.on` listeners, on the
+  Shots run only inside `"tick"`, [move](/api/cynth#moves) and `game.on` listeners, on the
   game's thread. **16** shots per listener call, across all scripts
   (`game.bullet` and `player:damage` together). They have a budget of their
   own, so they never take from the aimbot's.
