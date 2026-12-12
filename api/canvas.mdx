@@ -1,6 +1,6 @@
 ---
 title: "canvas"
-description: "Draw text, shapes, shadows, fonts, images, and shapes in the world every frame."
+description: "Draw text, shapes, gradients, shadows, glows, a background blur, fonts, images, and shapes in the world every frame."
 ---
 
 **Draw-time only.** `canvas` can only draw inside a
@@ -71,9 +71,11 @@ Measure `text` with the given style, without drawing.
 | `exact` | boolean | Skip the usual pixel-snap. |
 
 ```lua
-canvas.text(10, 10, "hello", colour.hex("#C084FC"), {
-    size = 20, bold = true, shadow = true,
-})
+cynth.on("frame", function()
+    canvas.text(10, 10, "hello", colour.hex("#C084FC"), {
+        size = 20, bold = true, shadow = true,
+    })
+end)
 ```
 
 ## Clipping
@@ -155,10 +157,36 @@ All shape calls take a packed `colour: integer`.
   corners are rounded.
 </ParamField>
 
-### `canvas.gradient(x, y, w, h, from, to, vertical?)`
+### `canvas.gradient(x, y, w, h, from, to, direction?, rounding?, corners?)`
 
-Two-colour linear gradient; horizontal (`from` → `to`) by default, vertical
-when `vertical` is truthy.
+A rectangle with a two-colour gradient across it, `from` to `to`.
+
+<ParamField path="direction" type="boolean | number">
+  `false` or left out: left to right. `true` (any true value): top to bottom.
+  A number: an angle in degrees, 0 left to right and 90 top to bottom,
+  turning clockwise.
+</ParamField>
+
+<ParamField path="rounding, corners" type="number, string">
+  Round its corners, as `rect_fill`'s.
+</ParamField>
+
+### `canvas.line_gradient(x1, y1, x2, y2, from, to, thickness?)`
+
+A line from one end's colour to the other's.
+
+### `canvas.circle_gradient(x, y, radius, inner, outer, segments?)`
+
+A filled circle, `inner` at its middle out to `outer` at its edge. An `outer`
+with 0 alpha makes a soft glowing dot.
+
+```lua
+cynth.on("frame", function()
+    canvas.gradient(20, 20, 200, 60, colour(235, 90, 90), colour(181, 150, 235), 45, 8)
+    canvas.line_gradient(20, 100, 220, 100, colour(90, 200, 255), colour(181, 150, 235), 3)
+    canvas.circle_gradient(300, 60, 40, colour(255, 255, 255), colour(181, 150, 235, 0))
+end)
+```
 
 ### `canvas.circle(x, y, radius, colour, thickness?, segments?)`
 
@@ -213,6 +241,34 @@ end)
 
 Same as `poly`, but filled. At least **3** points, **convex**.
 
+### `canvas.shape_fill(points, colour)`
+
+A filled shape of any form whose edges don't cross, hollows in its outline
+(concave) included. At least 3 points, at most **1024**.
+
+### `canvas.poly_gradient(points, inner, outer)`
+
+A filled **convex** shape, `inner` at its middle (where its points are on
+average) out to `outer` at its edge. Its points can go either way round.
+
+```lua
+-- A star: five tips and five hollows, so shape_fill rather than poly_fill.
+local function star(cx, cy, outer, inner)
+    local points = {}
+    for i = 0, 9 do
+        local r = i % 2 == 0 and outer or inner
+        local a = math.rad(-90 + i * 36)
+        points[#points + 1] = cx + math.cos(a) * r
+        points[#points + 1] = cy + math.sin(a) * r
+    end
+    return points
+end
+
+cynth.on("frame", function()
+    canvas.shape_fill(star(100, 100, 50, 20), colour(181, 150, 235))
+end)
+```
+
 ## Shadows
 
 Soft shadows, as cynth's own menu casts them. Draw the shadow first, then
@@ -241,10 +297,53 @@ A shadow round a circle. With no offset, none of it is drawn under the
 circle. With an offset it covers the area under the circle too, so draw a
 solid circle over it.
 
+### `canvas.shadow_poly(points, colour, size?, offset_x?, offset_y?)`
+
+A shadow round a **convex** shape. As with the circle's, with no offset none of
+it is drawn under the shape.
+
+### `canvas.glow_line(x1, y1, x2, y2, colour, size?, width?)`
+
+A soft glow round a line `width` thick (1 when left out), its ends round. None
+of it is under the line, which you draw after it.
+
 ```lua
 cynth.on("frame", function()
     canvas.shadow(100, 100, 220, 80, colour(0, 0, 0, 200), 16, 6)
     canvas.rect_fill(100, 100, 220, 80, colour(24, 24, 28), 6)
+
+    canvas.glow_line(100, 200, 320, 200, colour(181, 150, 235), 12, 2)
+    canvas.line(100, 200, 320, 200, colour(235, 235, 240), 2)
+end)
+```
+
+## Blur
+
+### `canvas.blur(x, y, w, h, rounding?, strength?, corners?)`
+
+Blur what's under a rectangle: the game, and whatever was drawn before it this
+frame. Draw the blur first, then your panel over it.
+
+<ParamField path="rounding, corners" type="number, string">
+  Round its corners, as `rect_fill`'s.
+</ParamField>
+
+<ParamField path="strength" type="number" default="1">
+  0–4. 0 draws nothing.
+</ParamField>
+
+- It's a pass of cynth's own, run when the frame is drawn: the screen as it
+  stands is copied, brought down to a quarter of its size and blurred.
+- **8** blurs a frame, across all scripts. Past that it raises an error.
+- When the game's screen is one cynth can't read (multisampled, or a format it
+  doesn't know), the blur shows nothing.
+
+```lua
+cynth.on("frame", function()
+    local x, y, w, h = 40, 40, 260, 120
+    canvas.blur(x, y, w, h, 8, 2)
+    canvas.rect_fill(x, y, w, h, colour(12, 12, 16, 110), 8)
+    canvas.text(x + 12, y + 10, "behind glass", colour(235, 235, 240))
 end)
 ```
 
@@ -342,7 +441,10 @@ Load a font and keep it for the process lifetime.
 
 ```lua
 local f = canvas.font("fonts/inter.ttf", { size = 16, snap = true })
-canvas.text(10, 10, "hi", colour.hex("#fff"), { font = f })
+
+cynth.on("frame", function()
+    canvas.text(10, 10, "hi", colour.hex("#FFFFFF"), { font = f })
+end)
 ```
 
 ## Pictures & images
@@ -432,10 +534,31 @@ cynth.on("frame", function()
 end)
 ```
 
+### `canvas.image_rounded(picture, x, y, w, h, rounding, tint?, corners?)`
+
+A picture with rounded corners (`corners` as `rect_fill`'s). A negative `w` or
+`h` turns it over, as with `canvas.image`.
+
+### `canvas.image_quad(picture, x1, y1, x2, y2, x3, y3, x4, y4, tint?)`
+
+A picture laid onto any four corners: its top left, top right, bottom right
+and bottom left, wherever they are.
+
+```lua
+local p = canvas.picture("art/logo.png")
+
+cynth.on("frame", function()
+    canvas.image_rounded(p, 20, 20, 96, 96, 48)                    -- a circle
+    canvas.image_quad(p, 140, 30, 260, 20, 240, 120, 120, 100)     -- skewed
+end)
+```
+
 ## Per-frame caps
 
 - **20000** shapes/frame.
 - **4096** points in a single path.
 - **256** points in a world shape.
+- **1024** points in a `canvas.shape_fill`.
+- **8** blurs, across all scripts.
 - **1024** bytes per `canvas.text` call.
 - **32** nested clips.

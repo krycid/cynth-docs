@@ -39,6 +39,16 @@
             ]
           },
           {
+            "group": "Examples",
+            "pages": [
+              "examples/damage-indicator",
+              "examples/movement-hud",
+              "examples/hitbox-esp",
+              "examples/watermark",
+              "examples/trick-log"
+            ]
+          },
+          {
             "group": "Reference",
             "pages": [
               "guides/sandbox"

@@ -1,0 +1,104 @@
+---
+title: "Hitbox ESP"
+description: "Every enemy's hitbox capsules in the world, coloured by part, with head-shot damage through walls."
+---
+
+Draws the hitbox capsules of every enemy, only the parts you pick: the head in one colour (pulsing by default) and every other part in another. Over each head it writes what a shot from your eyes would do, through walls, in red when it would kill.
+
+**It uses:** [`player:hitboxes`](/api/game#playerhitboxes), [`player:hitbox`](/api/game#playerhitbox-part), [`player:damage`](/api/game#playerdamage-part), [`canvas.world_line`](/api/canvas#canvas-world_line-x1-y1-z1-x2-y2-z2-colour-thickness), [`canvas.world_circle`](/api/canvas#canvas-world_circle-x-y-z-radius-colour-thickness-segments), [`element:swatch`](/api/menu#elementswatch-colour-mode), [`group:choices`](/api/menu#groupchoices-label-options-picked).
+
+Save it as `C:\cynth\lua\hitbox_esp.lua` and load it from **Settings → Lua**. Its controls go in an **Examples** tab.
+
+```lua hitbox_esp.lua
+-- hitbox_esp.lua
+-- Every enemy's hitbox capsules drawn in the world, the parts you
+-- pick, coloured by part - and what your weapon would do to each
+-- head through walls, written over it (red when it kills).
+
+local group = menu.tab("Examples"):group("Hitboxes")
+
+local enabled = group:toggle({ "Hitbox ESP", id = "hb_on" }, true)
+local head_colour = enabled:swatch(colour(235, 90, 90), "pulse")
+local body_colour = enabled:swatch(colour(235, 235, 240))
+local show_damage = group:toggle(
+    { "Head damage", id = "hb_damage" }, true)
+
+local parts = group:choices({ "Parts", id = "hb_parts" }, {
+    "head", "neck", "chest", "stomach",
+    "pelvis", "arms", "legs", "feet",
+}, { "head", "chest", "stomach", "pelvis" })
+
+local red, white = colour(235, 90, 90), colour(235, 235, 240)
+
+-- a player's name -> what a head shot would do, from the last tick
+local damage = {}
+
+-- p:damage runs the game's bullet: only on its thread, and 16 a
+-- listener across every script - this one asks for 8 at most
+cynth.on("tick", function()
+    damage = {}
+
+    if not (enabled.value and show_damage.value) then
+        return
+    end
+
+    local asked = 0
+
+    for _, p in ipairs(game.players()) do
+        if p.enemy and asked < 8 then
+            asked = asked + 1
+            damage[p.name] = p:damage("head")
+        end
+    end
+end)
+
+-- each capsule: the line between its ends, a ring round its middle
+local function draw_hitboxes(p)
+    local head, body = head_colour.value, body_colour.value
+
+    for _, h in ipairs(p:hitboxes()) do
+        if parts:has(h.part) then
+            local c = h.part == "head" and head or body
+            canvas.world_line(h.x1, h.y1, h.z1, h.x2, h.y2, h.z2, c)
+            canvas.world_circle(h.x, h.y, h.z, h.radius, c, 1, 16)
+        end
+    end
+end
+
+local function draw_damage(p)
+    local hit = damage[p.name]
+    local x, y, z = p:hitbox("head")
+
+    if not hit or not x then
+        return
+    end
+
+    local sx, sy = game.to_screen(x, y, z + 10)
+
+    if sx then
+        local c = hit >= p.health and red or white
+        canvas.text(sx, sy, ("%d"):format(math.floor(hit)), c,
+            { align = "centre", outline = true })
+    end
+end
+
+cynth.on("frame", function()
+    if not enabled.value then
+        return
+    end
+
+    for _, p in ipairs(game.players()) do
+        if p.enemy then
+            draw_hitboxes(p)
+            draw_damage(p)
+        end
+    end
+end)
+```
+
+## How it works
+
+- `player:hitboxes()` reads the game when asked and works in any listener. `player:damage` runs the game's bullet, so it's only allowed on the game's thread, in the `"tick"` listener.
+- Simulated shots are capped at **16** per listener across every script. This one takes 8 at most, to leave room for others.
+- `parts:has(h.part)` checks a `choices` control against a hitbox's part name: `"head"`, `"neck"`, `"chest"`, `"stomach"`, `"pelvis"`, `"arms"`, `"legs"` or `"feet"`.
+- `canvas.world_circle` lies flat, so each ring is a level slice through the capsule's middle, not one turned with the capsule.

@@ -1,0 +1,140 @@
+---
+title: "Movement HUD"
+description: "Speed, the speed a hit leaves you and stamina as bars on a blurred panel, with trick notifications."
+---
+
+A blurred panel, centred, at the height its **Height** slider sets, with your speed against the game's max speed for you, the share of your speed a hit leaves you, and your stamina. Your best speed is kept between sessions, and every trick cynth's movement features pull off posts a notification with the speed you had.
+
+**It uses:** [`game.movement`](/api/game#game-movement), [`cynth.on("trick")`](/api/cynth#tricks), [`cynth.notify`](/api/cynth#cynth-notify-text-accent), [`canvas.gradient`](/api/canvas#canvas-gradient-x-y-w-h-from-to-direction-rounding-corners), [`canvas.glow_line`](/api/canvas#canvas-glow_line-x1-y1-x2-y2-colour-size-width), [`store`](/api/store).
+
+Save it as `C:\cynth\lua\movement_hud.lua` and load it from **Settings → Lua**. Its controls go in an **Examples** tab.
+
+```lua movement_hud.lua
+-- movement_hud.lua
+-- Your speed, the speed a hit leaves you and your stamina as bars
+-- on a blurred panel, your best speed kept between sessions, and a
+-- notification for every trick cynth's movement features pull off.
+
+local group = menu.tab("Examples"):group("Movement HUD")
+
+local enabled = group:toggle({ "Movement HUD", id = "hud_on" }, true)
+local accent = enabled:swatch(colour(181, 150, 235), "rotate")
+local notify_tricks = group:toggle(
+    { "Notify tricks", id = "hud_tricks" }, true)
+local height = group:slider(
+    { "Height", id = "hud_y" }, 0, 100, 70, 0, " %")
+
+local white = colour(235, 235, 240)
+local dim = colour(150, 150, 160)
+local best = store.get("best_speed", 0)
+local tricks = 0
+
+-- the game's own most stamina, read once: false when it has no
+-- such variable (or cynth can't read it)
+local stamina_most = nil
+
+local function most_stamina()
+    if stamina_most == nil then
+        local ok, value = pcall(game.convar, "sv_staminamax")
+        stamina_most = ok and type(value) == "number" and value > 0
+            and value or false
+    end
+
+    return stamina_most
+end
+
+-- info: where you were and how fast you went as the command the
+-- trick was counted in began
+cynth.on("trick", function(name, detail, info)
+    tricks = tricks + 1
+
+    if notify_tricks.value then
+        local what = name
+
+        if detail then
+            what = name .. " (" .. detail .. ")"
+        end
+
+        local speed = info and ("%.0f u/s"):format(info.speed) or nil
+        cynth.notify(what, speed)
+    end
+end)
+
+-- a label, and a bar under it `amount` (0 to 1) of the way across
+local function bar(x, y, w, label, amount, from, to)
+    canvas.text(x, y, label, dim, { size = 12 })
+    canvas.rect_fill(x, y + 16, w, 6, colour(0, 0, 0, 120), 3)
+
+    if amount > 0 then
+        local filled = w * math.min(amount, 1)
+        canvas.gradient(x, y + 16, filled, 6, from, to, false, 3)
+    end
+end
+
+cynth.on("frame", function()
+    if not enabled.value then
+        return
+    end
+
+    local me = game.me()
+    local m = game.movement()
+
+    if not me or not m then
+        return
+    end
+
+    local speed = me.speed or 0
+
+    if speed > best then
+        best = speed
+        store.set("best_speed", best)
+    end
+
+    local w, h = canvas.size()
+    local pw, ph = 240, 130
+    local x = w / 2 - pw / 2
+    local y = (h - ph) * height.value / 100
+    local inner = pw - 24
+
+    canvas.blur(x, y, pw, ph, 8, 2)
+    canvas.rect_fill(x, y, pw, ph, colour(12, 12, 16, 110), 8)
+    canvas.glow_line(x + 8, y, x + pw - 8, y, accent.value, 10, 2)
+    canvas.line(x + 8, y, x + pw - 8, y, accent.value, 2)
+
+    canvas.text(x + 12, y + 10, ("%.0f u/s"):format(speed), white,
+        { size = 18, bold = true })
+    canvas.text(x + pw - 12, y + 14,
+        ("best %.0f   tricks %d"):format(best, tricks), dim,
+        { size = 12, align = "right" })
+
+    -- speed against the game's max speed for you now
+    if m.max_speed and m.max_speed > 0 then
+        local label = ("of %.0f max"):format(m.max_speed)
+        bar(x + 12, y + 40, inner, label, speed / m.max_speed,
+            colour(90, 200, 255), accent.value)
+    end
+
+    -- the share of your speed a hit leaves you (1: none taken)
+    if m.slowdown then
+        local label = ("speed kept %.0f%%"):format(m.slowdown * 100)
+        bar(x + 12, y + 66, inner, label, m.slowdown,
+            colour(235, 90, 90), colour(120, 220, 140))
+    end
+
+    -- stamina against the game's own most, when it has the variable
+    local most = most_stamina()
+
+    if m.stamina and most then
+        local label = ("stamina %.0f"):format(m.stamina)
+        bar(x + 12, y + 92, inner, label, m.stamina / most,
+            colour(255, 200, 90), colour(235, 90, 90))
+    end
+end)
+```
+
+## How it works
+
+- The accent swatch starts in the picker's **Rotate** mode, so the line turns round the colour wheel. Pick **Static** in its picker to stop it; the choice is saved with the config.
+- A trick's `info` is the speed and position as the command cynth counted the trick in began. It's `nil` when cynth couldn't tell, which is why the notification falls back to no accent text.
+- `sv_staminamax` is read once under `pcall`. `game.convar` raises an error for a variable whose kind cynth can't tell, and returns `nil` when the game has no such variable: either way the stamina bar is left out.
+- Every field of `game.movement()` can be `nil` on a build of the game that lacks it, so each bar checks its own.

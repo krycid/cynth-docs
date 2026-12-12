@@ -10,19 +10,19 @@ surface is small on purpose — everything you need, nothing you don't.
 
 <CardGroup cols={2}>
   <Card title="cynth" icon="code" href="/api/cynth">
-    Event listeners, metadata, chat, sound, clipboard.
+    Event listeners, metadata, chat, sound, notifications, your name, panorama, clipboard.
   </Card>
   <Card title="colour" icon="palette" href="/api/colour">
     Build and transform packed `0xRRGGBBAA` colours.
   </Card>
   <Card title="canvas" icon="paintbrush" href="/api/canvas">
-    Draw text, shapes, shadows, images and world shapes every frame.
+    Draw text, shapes, gradients, shadows, glows, a blur, images and world shapes every frame.
   </Card>
   <Card title="menu" icon="sliders" href="/api/menu">
     Add tabs, groups, and controls to the cheat's menu.
   </Card>
   <Card title="game" icon="gamepad" href="/api/game">
-    Players, the bomb, grenades, traces, commands, events.
+    Players and hitboxes, your weapon and movement, traces, simulated shots, commands, events.
   </Card>
   <Card title="keys" icon="keyboard" href="/api/keys">
     Keyboard and mouse state, with edge detection.
@@ -66,7 +66,7 @@ surface is small on purpose — everything you need, nothing you don't.
 | --- | --- | --- |
 | `cynth.listener`, `cynth.game_listener` | `cynth.on`, `game.on` return values | No, until `:cancel()`. |
 | `cynth.tab`, `cynth.group`, `cynth.element` | `menu.tab`, `tab:group`, `group:*` (and `section:*`) | No. |
-| `cynth.player` | `game.me`, `game.players`, a trace's `player` | No. |
+| `cynth.player` | `game.me`, `game.players`, a trace's or a shot's `player` | No. |
 | `cynth.command` | `cynth.on("tick", fn)` argument | **Yes — only valid inside the callback.** |
 | `cynth.event` | `game.on(name, fn)` argument | **Yes — only valid inside the callback.** |
 | `cynth.font`, `cynth.picture` | `canvas.font`, `canvas.picture`, `canvas.pixels` | No. |
@@ -79,7 +79,10 @@ surface is small on purpose — everything you need, nothing you don't.
   are removed.
 - Each callback has a time budget (frame 100 ms, tick 25 ms, event 25 ms, etc.).
 - The canvas can only draw inside a `"frame"` listener or a `menu.design` part.
+- Traces, simulated shots and `game.set_view` run only on the game's thread
+  (`"tick"`, `"trick"` and `game.on` listeners).
 - [`files`](/api/files) reaches only the script's own folder, and
-  [`web`](/api/web) stays off until you allow it.
+  [`web`](/api/web) and [`cynth.panorama`](/api/cynth#cynth-panorama-code-where)
+  stay off until you allow them.
 
 See [Sandbox & limits](/guides/sandbox) for the full list.

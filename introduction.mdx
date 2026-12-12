@@ -12,22 +12,22 @@ without rebuilding the cheat.
 
 <CardGroup cols={2}>
   <Card title="Draw" icon="paintbrush">
-    Full 2D canvas: text, shapes, arcs, shadows, fonts, images, and shapes in the 3D world.
+    Full 2D canvas: text, shapes, gradients, glows, shadows, a background blur, fonts, images, and shapes in the 3D world.
   </Card>
   <Card title="Hook events" icon="bolt">
-    `frame`, `tick`, `trick`, `unload`, and every CS2 game event by name.
+    `frame`, `tick`, `trick` (with where and how fast), `unload`, and every CS2 game event by name.
   </Card>
   <Card title="Read game state" icon="eye">
-    Players, spectators, the bomb, grenades, the scoreboard, traces, console variables.
+    Players and their hitboxes, your weapon and movement, the bomb, grenades, the scoreboard, traces, simulated shots, console variables.
   </Card>
   <Card title="Steer movement" icon="person-running">
-    Timed subtick presses, mouse and button control, and movement prediction.
+    Timed subtick presses, mouse and button control, movement prediction, and setting your view.
   </Card>
   <Card title="Extend the menu" icon="sliders">
-    Your own tabs, groups and controls, with sections, lists, and rows that show on a condition.
+    Your own tabs, groups and controls: sections, lists, colour swatches with cynth's animated colours, and rows that show on a condition.
   </Card>
   <Card title="Work with cynth" icon="gear">
-    Read and set cynth's own settings, see its binds, add to its ESP.
+    Read and set cynth's own settings, see its binds, add to its ESP, post its notifications.
   </Card>
   <Card title="Persist data" icon="database">
     A per-script key-value store, plus a folder of files with JSON helpers.
@@ -45,6 +45,9 @@ without rebuilding the cheat.
   </Card>
   <Card title="Your first script" icon="play" href="/guides/your-first-script">
     A short walkthrough: draw something, hook an event, read the local player.
+  </Card>
+  <Card title="Examples" icon="flask" href="/examples/damage-indicator">
+    Whole scripts to copy: a damage indicator, a movement HUD, hitbox ESP, a watermark, a trick log.
   </Card>
   <Card title="API reference" icon="book" href="/api/overview">
     Every namespace, function, and callback.

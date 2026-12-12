@@ -1,0 +1,79 @@
+---
+title: "Watermark"
+description: "A blurred watermark with your own text, frame rate, time and ping, and an animated accent line."
+---
+
+A watermark in the top left or top right corner: a blurred plate with a soft shadow, your own text, the frame rate, the time and your ping. Its accent line starts in the menu's accent colour, turning round the colour wheel. The text is set by pressing Enter in its box, with a notification to say so, and every text you set is added to a file in the script's folder, which the folder button opens.
+
+**It uses:** [`element:on_submit`](/api/menu#elementon_submit-fn), [`group:folder`](/api/menu#groupfolder-label), [`files.append`](/api/files#files-append-name-text), [`canvas.blur`](/api/canvas#canvas-blur-x-y-w-h-rounding-strength-corners), [`canvas.line_gradient`](/api/canvas#canvas-line_gradient-x1-y1-x2-y2-from-to-thickness), [`menu.accent`](/api/menu#menu-accent).
+
+Save it as `C:\cynth\lua\watermark.lua` and load it from **Settings → Lua**. Its controls go in an **Examples** tab.
+
+```lua watermark.lua
+-- watermark.lua
+-- A blurred plate with your own text, the frame rate, the time and
+-- your ping. Its accent line can pulse or turn round the colour
+-- wheel (the swatch's picker), the text is set with Enter, and every
+-- text you set is kept in a file the folder button opens.
+
+local group = menu.tab("Examples"):group("Watermark")
+
+local enabled = group:toggle({ "Watermark", id = "wm_on" }, true)
+local accent = enabled:swatch(menu.accent(), "rotate")
+local custom = group:textbox(
+    { "Text (Enter to set)", id = "wm_text" }, "cynth", 24)
+local corner = group:choice({ "Corner", id = "wm_corner" },
+    { "Top left", "Top right" }, "Top right")
+
+group:folder("Open the watermark's folder")
+
+local label = custom.value ~= "" and custom.value or "cynth"
+local fps = 60
+
+-- only on Enter: the box's own value changes with every key
+custom:on_submit(function(text)
+    label = text ~= "" and text or "cynth"
+
+    local stamp = os.date("%Y-%m-%d %H:%M  ")
+    files.append("history.txt", stamp .. label .. "\n")
+    cynth.notify("watermark", label)
+end)
+
+cynth.on("frame", function(dt)
+    if not enabled.value then
+        return
+    end
+
+    -- a smoothed frame rate
+    fps = fps + (1 / math.max(dt, 0.0001) - fps) * 0.05
+
+    local text = ("%s  |  %d fps  |  %s"):format(
+        label, math.floor(fps + 0.5), os.date("%H:%M"))
+
+    local me = game.me()
+
+    if me and me.ping then
+        text = text .. ("  |  %d ms"):format(me.ping)
+    end
+
+    local tw, th = canvas.measure(text)
+    local w = canvas.size()
+    local pw, ph = tw + 20, th + 12
+    local x = corner.value == "Top left" and 12 or w - pw - 12
+    local y = 12
+
+    canvas.shadow(x, y, pw, ph, colour(0, 0, 0, 160), 14, 4)
+    canvas.blur(x, y, pw, ph, 4, 2)
+    canvas.rect_fill(x, y, pw, ph, colour(16, 16, 20, 140), 4)
+
+    local fade = colour.alpha(accent.value, 0)
+    canvas.line_gradient(x, y, x + pw, y, accent.value, fade, 2)
+    canvas.text(x + 10, y + 6, text, colour(235, 235, 240))
+end)
+```
+
+## How it works
+
+- The box's own value changes with every key you press. `on_submit` only runs when you press Enter in it, so the watermark keeps its text while you type.
+- The control ids (`wm_on`, `wm_text`, ...) keep the values a config saves even if a later version of the script renames the rows.
+- The folder button opens `C:\cynth\lua\data\watermark\`, the same folder `files` writes in.

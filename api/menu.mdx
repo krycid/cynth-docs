@@ -5,8 +5,8 @@ description: "Add tabs, groups, and controls to the cheat's menu."
 
 **Setup is load-time; values are live.** Create tabs, groups, and controls at
 load time. A control's type and range can't change later, but an option list
-can ([`element.options`](#element)). Read and write `element.value` from any
-callback.
+([`element.options`](#element)) and its label ([`element.label`](#element))
+can. Read and write `element.value` from any callback.
 
 Related: read `element.value` in [`cynth.on("frame", ...)`](/api/cynth#cynth-on-event-fn),
 or use [`element:on_change`](#elementon_change-fn) to react when the user
@@ -67,6 +67,23 @@ a `cynth.element` userdata.
   **256** controls per script.
 </Warning>
 
+### Labels and ids
+
+Every maker below that takes a `label` also takes a table in its place:
+`{ "Label", id = "name" }`, or `{ label = "Label", id = "name" }`.
+
+- A config keeps a control's value by its tab, group and label. With an `id`, it
+  keeps it by the id instead, so a later version of the script can change the
+  label and keep the value.
+- An id is 1–64 letters, digits, `_`, `-` and `.`. Two controls of a group with
+  the same id are refused.
+- `element.id` reads it back (`nil` without one).
+
+```lua
+-- v2 of a script renamed the row: the value saved by v1 is still found.
+local glow = group:toggle({ "Glow outline", id = "glow" }, true)
+```
+
 ### `group:toggle(label, on?)`
 
 ### `group:slider(label, min, max, value?, decimals?, unit?)`
@@ -93,11 +110,34 @@ a `cynth.element` userdata.
 
 Multi-select. `picked` is a table of texts or indexes.
 
-### `group:colour(label, colour?)`
+### `group:colour(label, colour?, mode?)`
 
 <ParamField path="colour" type="integer" default="0xFFFFFFFF">
   Initial colour.
 </ParamField>
+
+<ParamField path="mode" type='"static" | "pulse" | "rotate"' default="static">
+  The animation it starts with.
+</ParamField>
+
+Its picker has cynth's own **Static / Pulse / Rotate** tabs, as cynth's own
+colours do: a pulse goes to a second colour and back, a rotate turns round the
+colour wheel. The animation is saved with the value.
+
+| Member | Access | Notes |
+| --- | --- | --- |
+| `value` | r/w | The colour **now**: an animation's frame while one runs. Setting it sets the colour as picked. |
+| `base` | read | The colour as picked. |
+| `mode` | r/w | `"static"`, `"pulse"` or `"rotate"`. |
+| `speed` | r/w | Cycles a second, 0.05–3. |
+
+```lua
+local accent = group:colour("Accent", colour(181, 150, 235), "rotate")
+
+cynth.on("frame", function()
+    canvas.rect_fill(20, 20, 120, 4, accent.value) -- turns round the colour wheel
+end)
+```
 
 ### `group:textbox(label, text?, length?)`
 
@@ -105,10 +145,19 @@ Multi-select. `picked` is a table of texts or indexes.
   Max characters, **1–255**.
 </ParamField>
 
+Its value changes with every key. To act when Enter is pressed in it, use
+[`element:on_submit`](#elementon_submit-fn).
+
 ### `group:button(label, fn)`
 
 Clicking runs `fn()` at the **start of the next frame** (not inline). The
 callback has a 500 ms budget.
+
+### `group:folder(label)`
+
+A button that opens the script's own folder, the one
+[`files`](/api/files) works in (`C:\cynth\lua\data\<script>\`), in Explorer.
+It's made first if it isn't there.
 
 ### `group:label(text)`
 
@@ -174,8 +223,9 @@ Every control returns a `cynth.element`. Common members:
 | --- | --- | --- | --- |
 | `value` | read/write | per kind | See below. |
 | `visible` | read/write | boolean | Hide the row without removing it. Hiding a section hides its rows too. |
-| `label` | read | string | A section has `name` instead. |
-| `kind` | read | string | `"toggle" \| "slider" \| "choice" \| "choices" \| "colour" \| "textbox" \| "button" \| "label" \| "hotkey" \| "divider" \| "section" \| "list"` |
+| `label` | read/write | string | Setting it renames the row; the value stays where the config keeps it. A section has `name` instead (also settable). A `label` or `divider` control's text is its `value`. |
+| `id` | read | string \| nil | The id it was made with. See [Labels and ids](#labels-and-ids). |
+| `kind` | read | string | `"toggle" \| "slider" \| "choice" \| "choices" \| "colour" \| "textbox" \| "button" \| "label" \| "hotkey" \| "divider" \| "section" \| "list" \| "folder"` |
 | `options` | read/write | `{string,...}` | `choice`, `choices` and `list` only. See [Changing options](#changing-options). |
 
 Two handles to the same control compare equal with `==`.
@@ -188,14 +238,14 @@ Two handles to the same control compare equal with `==`.
 | `slider` | `number` (integer if `decimals == 0`) |
 | `choice` | `string` (the picked option). Also `index: integer` (1-based, r/w). |
 | `choices` | `{string,...}`. Method `elem:has(option) -> boolean`. |
-| `colour` | `integer` (packed) |
+| `colour` | `integer` (packed), the colour now. Also `base`, `mode` and `speed`: see [`group:colour`](#groupcolour-label-colour-mode). |
 | `textbox` | `string` |
 | `label` | `string` |
 | `hotkey` | `boolean` (settable only in `"toggle"` mode). Also `key: string\|nil` (r/w) and `mode: string` (r/w). |
 | `divider` | `string`, its heading (`""` for none). |
 | `section` | `boolean`, `true` while it's open. Also `name: string` (read). |
 | `list` | `string \| nil`, the picked row. Also `index: integer \| nil` (1-based, r/w). Both are `nil` while the list has no rows. |
-| `button` | not settable; reading returns `nil`. |
+| `button`, `folder` | not settable; reading returns `nil`. |
 
 ### Changing options
 
@@ -257,6 +307,47 @@ Any other kind of control can't be used as `other`.
 local glow       = group:toggle("Glow", true)
 local glow_style = group:choice("Glow style", { "Soft", "Hard" }):show_while(glow)
 local glow_size  = group:slider("Glow size", 1, 20, 6):show_while(glow_style, "Soft")
+```
+
+### `element:swatch(colour?, mode?)`
+
+Hang a colour swatch off the right-hand end of a `toggle`'s, `choice`'s or
+`choices`' row, as cynth's own rows carry them. A dropdown is narrowed to make
+room.
+
+<ParamField path="colour" type="integer" default="0xFFFFFFFF" />
+
+<ParamField path="mode" type='"static" | "pulse" | "rotate"' default="static" />
+
+<ResponseField name="returns" type="cynth.element">
+  A `colour` element of its own, just like [`group:colour`](#groupcolour-label-colour-mode)'s,
+  with its modes. A config keeps its value by its row's label (or id) and its
+  place on the row.
+</ResponseField>
+
+**4** swatches per row.
+
+```lua
+local glow  = group:toggle({ "Glow", id = "glow" }, true)
+local inner = glow:swatch(colour(181, 150, 235), "rotate")
+local outer = glow:swatch(colour(235, 235, 240))
+```
+
+### `element:on_submit(fn)`
+
+A `textbox`'s: call `fn(text, element)` when Enter is pressed in it. It runs at
+the start of the next frame. `nil` removes the function, and it returns the
+element.
+
+```lua
+local search = group:textbox("Find a player (Enter)", "", 32)
+    :on_submit(function(text)
+        for _, p in ipairs(game.players()) do
+            if p.name:lower():find(text:lower(), 1, true) then
+                cynth.notify("found", p.name)
+            end
+        end
+    end)
 ```
 
 ```lua

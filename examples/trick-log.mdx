@@ -1,0 +1,86 @@
+---
+title: "Trick log"
+description: "Every trick cynth pulls off, logged to a CSV file with map, speed and position."
+---
+
+Logs every trick cynth's movement features pull off to `tricks.csv` in the script's folder (`C:\cynth\lua\data\trick_log\`): the time, the map, the trick, the speed you had and where you were. The last eight are listed in the menu, newest first. **Notify** posts each one as a notification too, and **Clear the list** empties the menu's list (the file is kept).
+
+**It uses:** [`cynth.on("trick")`](/api/cynth#tricks), [`files`](/api/files), [`group:list`](/api/menu#grouplist-label-options-picked-rows), [`element.options`](/api/menu#changing-options), [`group:folder`](/api/menu#groupfolder-label).
+
+Save it as `C:\cynth\lua\trick_log.lua` and load it from **Settings → Lua**. Its controls go in an **Examples** tab.
+
+```lua trick_log.lua
+-- trick_log.lua
+-- Every trick cynth's movement features pull off, written to
+-- tricks.csv (the time, the map, the trick, your speed and where
+-- you were) in C:\cynth\lua\data\trick_log\. The last eight are
+-- listed in the menu.
+
+local group = menu.tab("Examples"):group("Trick log")
+
+local enabled = group:toggle({ "Log tricks", id = "log_on" }, true)
+local announce = group:toggle({ "Notify", id = "log_notify" }, false)
+local recent = group:list(
+    { "Last tricks", id = "log_recent" }, {}, nil, 8)
+
+local lines = {} -- the menu's list, newest first
+local count = 0
+
+group:folder("Open the log's folder")
+
+group:button("Clear the list", function()
+    lines = {}
+    recent.options = {}
+end)
+
+if not files.exists("tricks.csv") then
+    files.write("tricks.csv", "time,map,trick,detail,speed,x,y,z\n")
+end
+
+-- info is nil when cynth could not tell where the trick happened:
+-- its speed and place are left empty then, rather than written as 0
+cynth.on("trick", function(name, detail, info)
+    if not enabled.value then
+        return
+    end
+
+    count = count + 1
+
+    local speed, where = nil, ",,,"
+
+    if info then
+        speed = ("%.0f u/s"):format(info.speed)
+        where = ("%.0f,%.0f,%.0f,%.0f"):format(
+            info.speed, info.x, info.y, info.z)
+    end
+
+    local time = os.date("%Y-%m-%d %H:%M:%S")
+    files.append("tricks.csv", ("%s,%s,%s,%s,%s\n"):format(
+        time, game.map(), name, detail or "", where))
+
+    -- a list's rows must differ: each starts with its number
+    local row = ("#%d  %s"):format(count, name)
+
+    if speed then
+        row = row .. "  " .. speed
+    end
+
+    table.insert(lines, 1, row)
+
+    while #lines > 8 do
+        table.remove(lines)
+    end
+
+    recent.options = lines
+
+    if announce.value then
+        cynth.notify(name, speed)
+    end
+end)
+```
+
+## How it works
+
+- A `"trick"` listener runs on the game's thread, and `files` and menu controls can be used from it.
+- A list's rows must all differ, so each starts with its number. Two of the same trick at the same speed would otherwise make the same text and raise an error.
+- A trick without `info` gets empty speed and position fields in the file rather than zeros.

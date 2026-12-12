@@ -32,6 +32,7 @@ Finalizers on Lua-created userdata are unavailable.
 | `game.on(event, fn)` | 25 ms |
 | `group:button(..., fn)` click | 500 ms |
 | `element:on_change(fn)` | 100 ms |
+| `element:on_submit(fn)` | 100 ms |
 | `web.get` / `web.post` answer `fn` | 500 ms |
 | `cynth.on("unload", fn)` | 500 ms |
 | `menu.design` parts combined | 40 ms per frame |
@@ -43,6 +44,8 @@ Exceeding a budget stops the script with an error.
 - **20000** shapes drawn.
 - **4096** points in a single path.
 - **256** points in a world shape.
+- **1024** points in a `canvas.shape_fill`.
+- **8** blurs, across all scripts.
 - **1024** bytes per text draw.
 - **32** nested clip rects.
 - **32** pictures per script (files and `canvas.pixels` together), up to
@@ -52,7 +55,8 @@ Exceeding a budget stops the script with an error.
 
 - **8** script tabs globally (across all scripts).
 - **12** groups per tab.
-- **64** controls per group, **256** controls per script.
+- **64** controls per group, **256** controls per script (swatches count).
+- **4** swatches per row.
 - **64** options per `choice`/`choices`.
 - **256** rows per `list`, showing **2–12** at once.
 - Textbox value **1–255** characters.
@@ -64,22 +68,37 @@ Exceeding a budget stops the script with an error.
 - **512** predicted ticks per command, across all scripts.
 - **256** traces per listener call, across all scripts. Traces work only in
   `"tick"`, `"trick"` and `game.on` listeners.
+- **16** simulated shots (`game.bullet`, `player:damage`) per listener call,
+  across all scripts, on the game's thread only. They have a budget of their
+  own, apart from cynth's aimbot's.
+- `game.set_view` only on the game's thread.
 - **64** console variables changed at once, across all scripts.
 - ESP additions: **12** per player, **512** per frame, across all scripts.
 
-## Files and web
+## Files, web and panorama
 
 - `files`: **64** files, **4 MB** per file, **32 MB** per script, in
   `C:\cynth\lua\data\<script>\`.
 - `web`: off until you allow it in **Settings → Lua → Actions**. **8**
   requests at once per script, **16** across all scripts; **1 MB** sent and
   **4 MB** received per request; timeouts of 1–30 s.
+- `cynth.panorama`: off until you allow it in **Settings → Lua → Actions →
+  Allow panorama scripts**. **32 KB** of JavaScript per call. It runs on the
+  game's own thread, so JavaScript that never ends freezes the game.
+- Both switches are kept on your computer, never in a config, so a config
+  someone hands you can't turn them on.
 
 ## Rate limits
 
 - `cynth.sound` — 8 at once, +8/s refill.
 - `cynth.chat` — 8 at once, +4/s refill.
-- When exceeded, the call returns `false` and no sound/line is produced.
+- `cynth.notify` — 4 at once, +1/s refill.
+- `cynth.set_name` and `cynth.reset_name` together — 2 at once, +1/s refill.
+- `cynth.panorama` — 8 at once, +4/s refill.
+- When exceeded, the call returns `false` and nothing is sent.
+- Sounds, chat lines, notifications and panorama calls are also refused
+  (`false`) while **16** of that kind, across all scripts, are still waiting to
+  go out. That only happens when the game hasn't taken any for a while.
 
 ## Event listener caps
 
