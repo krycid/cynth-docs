@@ -72,6 +72,9 @@ Exceeding a budget stops the script with an error.
   across all scripts, on the game's thread only. They have a budget of their
   own, apart from cynth's aimbot's.
 - `game.set_view` only on the game's thread.
+- **1** script camera drawn at a time, across all scripts (the one set last).
+  Each axis of its point is held inside ±32768, and of its velocity inside
+  ±65536 units a second.
 - **64** console variables changed at once, across all scripts.
 - ESP additions: **12** per player, **512** per frame, across all scripts.
 

@@ -1,6 +1,6 @@
 ---
 title: "game"
-description: "Players and hitboxes, your weapon and movement, the bomb, grenades, the scoreboard, traces, simulated shots, console variables, user commands, and game events."
+description: "Players and hitboxes, your weapon and movement, the bomb, grenades, the scoreboard, traces, simulated shots, the camera, console variables, user commands, and game events."
 ---
 
 **Snapshots refresh each frame.** All `player` fields reflect the start of
@@ -402,54 +402,6 @@ cynth.on("tick", function(cmd)
 end)
 ```
 
-## Shots
-
-### `game.bullet(x1, y1, z1, x2, y2, z2)`
-
-Fire a bullet of your weapon along the line, by the game's own bullet
-simulation (the one cynth's autowall runs): through whatever is in the way,
-with the four penetrations cynth's autowall asks it for.
-
-<ResponseField name="returns" type="table | nil">
-  `nil` when it can't be worked out: nothing in your hands that fires bullets
-  (a pistol to a machine gun, or the taser), or the game's bullet not found.
-  Otherwise:
-
-  | Key | Type | Notes |
-  | --- | --- | --- |
-  | `damage` | number | What it does the first player it reaches, hit group and armour counted. 0 when it reaches nobody. |
-  | `player` | `cynth.player` \| nil | That player: only one cynth lists. |
-  | `part` | string \| nil | The [hitbox part](#hitboxes) it reaches on them. |
-</ResponseField>
-
-It's one bullet: a shotgun's shot is several. For what your weapon would do to
-one player, see [`player:damage(part)`](#playerdamage-part).
-
-<Warning>
-  Shots run only inside `"tick"`, `"trick"` and `game.on` listeners, on the
-  game's thread. **16** shots per listener call, across all scripts
-  (`game.bullet` and `player:damage` together). They have a budget of their
-  own, so they never take from the aimbot's.
-</Warning>
-
-```lua
--- What a shot at your crosshair would do right now.
-cynth.on("tick", function(cmd)
-    local me = game.me()
-    local x, y, z
-    if me then x, y, z = me:eyes() end
-    if not x then return end
-
-    local dir = maths.forward(cmd.pitch, cmd.yaw)
-    local shot = game.bullet(x, y, z, x + dir.x * 8192, y + dir.y * 8192, z + dir.z * 8192)
-    if shot and shot.player then
-        -- shot.damage to shot.player.name, in the shot.part
-    end
-end)
-```
-
-See the [damage indicator](/examples/damage-indicator) for a whole script.
-
 ### `game.convar(name, kind?)`
 
 Read one of the game's console variables.
@@ -514,6 +466,164 @@ Subscribe to any CS2 engine event by name.
   **64** live listeners per `(script, event)`, **1024** added-ever, **64**
   distinct event names globally across all scripts.
 </Warning>
+
+## Shots
+
+### `game.bullet(x1, y1, z1, x2, y2, z2)`
+
+Fire a bullet of your weapon along the line, by the game's own bullet
+simulation (the one cynth's autowall runs): through whatever is in the way,
+with the four penetrations cynth's autowall asks it for.
+
+<ResponseField name="returns" type="table | nil">
+  `nil` when it can't be worked out: nothing in your hands that fires bullets
+  (a pistol to a machine gun, or the taser), or the game's bullet not found.
+  Otherwise:
+
+  | Key | Type | Notes |
+  | --- | --- | --- |
+  | `damage` | number | What it does the first player it reaches, hit group and armour counted. 0 when it reaches nobody. |
+  | `player` | `cynth.player` \| nil | That player: only one cynth lists. |
+  | `part` | string \| nil | The [hitbox part](#hitboxes) it reaches on them. |
+</ResponseField>
+
+It's one bullet: a shotgun's shot is several. For what your weapon would do to
+one player, see [`player:damage(part)`](#playerdamage-part).
+
+<Warning>
+  Shots run only inside `"tick"`, `"trick"` and `game.on` listeners, on the
+  game's thread. **16** shots per listener call, across all scripts
+  (`game.bullet` and `player:damage` together). They have a budget of their
+  own, so they never take from the aimbot's.
+</Warning>
+
+```lua
+-- What a shot at your crosshair would do right now.
+cynth.on("tick", function(cmd)
+    local me = game.me()
+    local x, y, z
+    if me then x, y, z = me:eyes() end
+    if not x then return end
+
+    local dir = maths.forward(cmd.pitch, cmd.yaw)
+    local shot = game.bullet(x, y, z, x + dir.x * 8192, y + dir.y * 8192, z + dir.z * 8192)
+    if shot and shot.player then
+        -- shot.damage to shot.player.name, in the shot.part
+    end
+end)
+```
+
+See the [damage indicator](/examples/damage-indicator) for a whole script.
+
+## Camera
+
+Draw the view from somewhere other than your eyes: the camera moves, your
+player stays where it is. cynth puts a script's camera in where the game sets
+up each view, after its own camera (third person, recoil removal), so the
+script's has the last word.
+
+- One script's camera is drawn at a time: the one set last. Only that script
+  can move it, hold your view or give it back.
+- It's given back when that script calls `game.reset_camera()` or is unloaded.
+- It's only drawn in a match. Outside one it's kept for when you're back.
+- All of these work in any listener.
+
+### `game.set_camera(x, y, z, pitch?, yaw?)`
+
+Draw the view from this point, from the next view the game sets up.
+
+<ParamField path="x, y, z" type="number" required>
+  The point. Each is held inside ±32768.
+</ParamField>
+
+<ParamField path="pitch, yaw" type="number">
+  The way the camera looks: pitch held to −89..89, yaw wrapped. Give both or
+  neither. Without them the camera looks the way you do, or, while your view
+  is held, the way the mouse has turned it.
+</ParamField>
+
+A velocity given with `game.move_camera` carries on from the new point.
+
+### `game.move_camera(vx, vy, vz)`
+
+Keep this script's camera moving: units a second on each axis, each held inside
+±65536. `0, 0, 0` stops it.
+
+<ResponseField name="returns" type="boolean">
+  `false` when this script's camera isn't the one drawn.
+</ResponseField>
+
+cynth moves the camera on at every view the game sets up, by the time since the
+last one (at most 0.1 s, so a stall isn't flown through). That keeps it gliding
+in step with what's drawn. Placing it with `game.set_camera` every frame from a
+`"frame"` listener can't: frame listeners run on cynth's own drawing thread, out
+of step with the game's views, so the camera stutters and trails.
+
+### `game.hold_view(on)`
+
+<ParamField path="on" type="boolean" required>
+  `true` holds your own view where it is now, `false` lets it go.
+</ParamField>
+
+<ResponseField name="returns" type="boolean">
+  `false` when this script's camera isn't the one drawn.
+</ResponseField>
+
+While your view is held, the mouse turns the camera instead. At each view cynth
+takes the turn the mouse gave your view, adds it to the camera's angles and puts
+your view back, with the game's own view setter (as the aimbot turns it). The
+camera starts out looking the way you do, unless `game.set_camera` gave it
+angles. Let go, and your view is where it was held and the camera looks with it
+again. `game.reset_camera()` and unloading let it go too.
+
+- A turn the game makes itself while your view is held (a respawn, for one)
+  turns the camera as well.
+- The game holds your view's pitch to −89..89. If the hold starts with you
+  looking almost straight up or down, the camera turns only a little at a time
+  toward that end.
+- Your commands are built from your view, so they carry the held angles, give
+  or take the mouse's turn since the last view. For exactly the held angles,
+  hold `cmd.pitch` and `cmd.yaw` in a `"tick"` listener as well, as the
+  [freecam](/examples/freecam) does.
+
+### `game.camera()`
+
+<ResponseField name="returns" type="x, y, z, pitch, yaw: number | nil">
+  Where the last view the game set up was drawn from, and the way it looked: a
+  script's camera when one is drawn, else the game's own (your eyes, or cynth's
+  third person camera). `nil` outside a match.
+</ResponseField>
+
+### `game.reset_camera()`
+
+<ResponseField name="returns" type="boolean">
+  `true` when this script's camera was the one drawn: it's given back, and your
+  view with it if it was held. `false` otherwise, and nothing changes.
+</ResponseField>
+
+```lua
+-- Hold mouse5 to see from 200 units above your eyes.
+local up = false
+
+cynth.on("frame", function()
+    local held = keys.down("mouse5")
+
+    if held and not up then
+        local x, y, z = game.camera()
+
+        if x then
+            game.set_camera(x, y, z + 200)
+            up = true
+        end
+    elseif not held and up then
+        game.reset_camera()
+        up = false
+    end
+end)
+```
+
+See the [freecam](/examples/freecam) for a whole script built on
+`game.move_camera` and `game.hold_view`.
 
 ## Player userdata (`cynth.player`)
 

@@ -45,7 +45,8 @@
               "examples/movement-hud",
               "examples/hitbox-esp",
               "examples/watermark",
-              "examples/trick-log"
+              "examples/trick-log",
+              "examples/freecam"
             ]
           },
           {
