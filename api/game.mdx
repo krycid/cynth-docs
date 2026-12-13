@@ -258,7 +258,7 @@ its weapon data comes with it. each field is `nil` when this version of the game
 | --- | --- | --- |
 | `damage` | integer | a bullet's damage before range, hit group and armor |
 | `range` | number | the farthest a bullet goes, in units |
-| `range_modifier` | number | the share of damage kept for every 500 units travelled |
+| `range_modifier` | number | the share of damage kept for every 500 units traveled |
 | `penetration` | number | its power through surfaces |
 | `headshot_multiplier` | number | |
 | `armor_ratio` | number | |
@@ -354,7 +354,7 @@ now. `kind` picks what it stops at, using the collision mask one of cynth's own 
 game.trace_box(x1, y1, z1, x2, y2, z2, mins, maxs [, kind])
 ```
 
-sweeps a box along the line. `mins` and `maxs` are [vectors](/api/maths), the box's corners around each point of the
+sweeps a box along the line. `mins` and `maxs` are [vectors](/api/math), the box's corners around each point of the
 line. each part is within 1024, `maxs` is at least `mins` on every axis, and they can't be the same point (that's a
 line, use `game.trace`). `kind` works like `game.trace`'s. returns a [hit](#hits) without `part`.
 
@@ -402,7 +402,7 @@ cynth.on("tick", function(cmd)
     if me then x, y, z = me:eyes() end
     if not x then return end
 
-    local dir = maths.forward(cmd.pitch, cmd.yaw)
+    local dir = math.forward(cmd.pitch, cmd.yaw)
     local hit = game.trace(x, y, z, x + dir.x * 8192, y + dir.y * 8192, z + dir.z * 8192, "shot")
 
     if hit and hit.player then
@@ -444,7 +444,7 @@ cynth.on("tick", function(cmd)
     if me then x, y, z = me:eyes() end
     if not x then return end
 
-    local dir = maths.forward(cmd.pitch, cmd.yaw)
+    local dir = math.forward(cmd.pitch, cmd.yaw)
     local shot = game.bullet(x, y, z, x + dir.x * 8192, y + dir.y * 8192, z + dir.z * 8192)
 
     if shot and shot.player then
@@ -731,7 +731,7 @@ a `cynth.player`. two of the same player are equal with `==`. get players again 
 | `max_ammo` | integer or nil | the magazine's size |
 | `money` | integer | |
 | `ping` | integer | in ms |
-| `distance` | number | metres from you, 0 for yourself |
+| `distance` | number | meters from you, 0 for yourself |
 | `enemy` | boolean | |
 | `scoped` | boolean | |
 | `flashed` | boolean | |
@@ -841,7 +841,7 @@ cynth.on("frame", function()
 
             if sx and damage[p.name] then
                 -- damage is a fraction, and %d needs a whole number
-                canvas.text(sx, sy, ("%d"):format(math.floor(damage[p.name])), 0xffffffff, { align = "centre" })
+                canvas.text(sx, sy, ("%d"):format(math.floor(damage[p.name])), 0xffffffff, { align = "center" })
             end
         end
     end

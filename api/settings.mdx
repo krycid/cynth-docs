@@ -49,7 +49,7 @@ returns `true` when the setting changed, and `false` when it already held that v
 
 - cynth has no setting of that name.
 - no control in the menu edits it, or the menu hasn't shown that control yet.
-- the menu has the control greyed out.
+- the menu has the control grayed out.
 - the value is the wrong kind for the control.
 
 a few rows only show in the menu while another setting is on, and cynth learns such a row the first time it draws it. if
@@ -76,7 +76,7 @@ what cynth knows about a setting, or `nil` when it has none of that name.
 | --- | --- | --- |
 | `kind` | string | `"toggle"`, `"whole"`, `"number"`, `"text"` or `"color"` |
 | `listed` | boolean | a menu control edits it, so it can be set |
-| `locked` | boolean | the menu has its control greyed out |
+| `locked` | boolean | the menu has its control grayed out |
 | `label` | string or nil | the control's label, only when `listed` |
 | `min`, `max` | number or nil | a slider's range |
 | `options` | list of strings or nil | a dropdown's option names |

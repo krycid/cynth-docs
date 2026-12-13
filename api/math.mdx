@@ -1,9 +1,9 @@
 ---
-title: "vec and maths"
+title: "vec and math"
 description: "vectors, and sums with the game's points and angles."
 ---
 
-`vec` makes 3d vectors and `maths` has helpers for the game's angles.
+`vec` makes 3d vectors, and cynth adds helpers for the game's angles to lua's own `math` table.
 
 angles are the game's own. pitch is positive looking down, and yaw turns left (counter-clockwise seen from above),
 starting along +x. every number has to be finite: `inf` and `nan` raise an error.
@@ -26,8 +26,8 @@ cynth.on("frame", function()
             local x, y, z = p:bone(7)   -- 7 is the head
 
             if x then
-                local head_pitch, head_yaw = maths.angles(eyes, vec(x, y, z))
-                local off = maths.fov(pitch, yaw, head_pitch, head_yaw)
+                local head_pitch, head_yaw = math.angles(eyes, vec(x, y, z))
+                local off = math.fov(pitch, yaw, head_pitch, head_yaw)
                 if not best or off < best then best = off end
             end
         end
@@ -67,7 +67,7 @@ three: `vec(player:origin())`. `origin()` returns `nil` for a player who has gon
 | `v:distance(w)` | the distance between the two points |
 | `v:dot(w)` | the dot product |
 | `v:cross(w)` | the cross product, as a new vector |
-| `v:normalised()` | the same direction with length 1. a zero vector comes back as it is |
+| `v:normalized()` | the same direction with length 1. a zero vector comes back as it is |
 | `v:lerp(w, t)` | the point `t` of the way from `v` to `w`, 0 at `v` and 1 at `w` |
 | `v:angles()` | the `pitch, yaw` of a view looking along `v` |
 | `v:unpack()` | `x, y, z` |
@@ -78,7 +78,7 @@ anything that makes a vector returns a new one. a result with a part too big to 
 ## clamp
 
 ```lua
-maths.clamp(value, low, high)
+math.clamp(value, low, high)
 ```
 
 `value` held between `low` and `high`. a `low` above `high` raises an error.
@@ -86,7 +86,7 @@ maths.clamp(value, low, high)
 ## lerp
 
 ```lua
-maths.lerp(a, b, t)
+math.lerp(a, b, t)
 ```
 
 returns `a + (b - a) * t`.
@@ -94,7 +94,7 @@ returns `a + (b - a) * t`.
 ## round
 
 ```lua
-maths.round(value [, places])
+math.round(value [, places])
 ```
 
 rounds to `places` decimal places, 0 to 12 and 0 by default. with no places it returns an integer when the value fits
@@ -103,7 +103,7 @@ one.
 ## angle
 
 ```lua
-maths.angle(a)
+math.angle(a)
 ```
 
 an angle in degrees brought into the game's range, -180 to 180.
@@ -111,7 +111,7 @@ an angle in degrees brought into the game's range, -180 to 180.
 ## turn
 
 ```lua
-maths.turn(from, to)
+math.turn(from, to)
 ```
 
 the shortest turn from one angle to another, -180 to 180. a positive turn is to the left.
@@ -119,7 +119,7 @@ the shortest turn from one angle to another, -180 to 180. a positive turn is to 
 ## forward
 
 ```lua
-maths.forward(pitch, yaw)
+math.forward(pitch, yaw)
 ```
 
 returns the direction a view with those angles looks in, as a vector of length 1.
@@ -127,7 +127,7 @@ returns the direction a view with those angles looks in, as a vector of length 1
 ## angles
 
 ```lua
-maths.angles(from, to)
+math.angles(from, to)
 ```
 
 returns the `pitch, yaw` of a view that looks from one point (a vector) at the other.
@@ -135,7 +135,7 @@ returns the `pitch, yaw` of a view that looks from one point (a vector) at the o
 ## fov
 
 ```lua
-maths.fov(pitch, yaw, pitch2, yaw2)
+math.fov(pitch, yaw, pitch2, yaw2)
 ```
 
 returns the angle between two views, in degrees from 0 to 180.

@@ -47,7 +47,7 @@
           "api/store",
           "api/files",
           "api/json",
-          "api/maths",
+          "api/math",
           "api/web",
           "api/require"
         ]
@@ -87,6 +87,10 @@
     {
       "source": "/api/colour",
       "destination": "/api/color"
+    },
+    {
+      "source": "/api/maths",
+      "destination": "/api/math"
     }
   ]
 }

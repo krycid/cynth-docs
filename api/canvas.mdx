@@ -47,7 +47,7 @@ returns the width and height `text` would take with `style`, without drawing it.
 canvas.text(x, y, text, color [, style])
 ```
 
-draws text. `x, y` is its top left. with `align = "centre"` the text is centred on `x`.
+draws text. `x, y` is its top left. with `align = "center"` the text is centered on `x`.
 
 `style` keys:
 
@@ -55,7 +55,7 @@ draws text. `x, y` is its top left. with `align = "centre"` the text is centred 
 | --- | --- | --- |
 | `size` | number | 6 to 128, 13 by default |
 | `bold` | boolean | the bold face |
-| `align` | string | `"left"` (the default), `"centre"` or `"center"`, `"right"` |
+| `align` | string | `"left"` (the default), `"center"` or `"right"` |
 | `shadow` | boolean | a 1 pixel black shadow |
 | `outline` | boolean | a 1 pixel black outline round the letters |
 | `smooth` | boolean | subpixel smoothing for this text |
@@ -128,7 +128,7 @@ canvas.fill_path(color)
 fills the path as a convex shape and clears it.
 
 ```lua
--- a pie slice: the centre, then an arc
+-- a pie slice: the center, then an arc
 cynth.on("frame", function()
     canvas.path_to(200, 200)
     canvas.arc_to(200, 200, 40, -90, 30)

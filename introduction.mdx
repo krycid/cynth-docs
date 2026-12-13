@@ -49,7 +49,7 @@ cynth.on("frame", function()
 
     local w, h = canvas.size()
     canvas.text(w * 0.5, h * 0.5, "hello, " .. me.name, hue.value, {
-        align = "centre", size = 18, shadow = true,
+        align = "center", size = 18, shadow = true,
     })
 end)
 
@@ -75,7 +75,7 @@ end)
 | `print(...)`, `warn(...)` | write to the game's console |
 | `load(text)` | compile lua source text |
 | `require(name)` | load a module from `c:\cynth\lua\lib\`, see [require](/api/require) |
-| `vec(x, y, z)` | make a vector, see [maths](/api/maths) |
+| `vec(x, y, z)` | make a vector, see [math](/api/math) |
 
 ## objects
 
@@ -87,7 +87,7 @@ end)
 | `cynth.command` | a `tick` listener's argument |
 | `cynth.event` | a `game.on` listener's argument |
 | `cynth.font`, `cynth.picture` | `canvas.font`, `canvas.picture` and `canvas.pixels` |
-| `cynth.vec` | `vec`, `maths.forward` and vector maths |
+| `cynth.vec` | `vec`, `math.forward` and vector math |
 | `cynth.menu_part` | a `menu.design` part's argument |
 
 `cynth.command`, `cynth.event` and `cynth.menu_part` only work inside the callback that got them. don't keep them
