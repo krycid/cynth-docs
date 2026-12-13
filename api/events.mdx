@@ -56,7 +56,7 @@ end)
 | `weapon` | `e:text("weapon")` | |
 | `dmg_health` | `e:int("dmg_health")` | |
 | `dmg_armor` | `e:int("dmg_armor")` | |
-| `hitgroup` | `e:int("hitgroup")` | 1 head, 2 chest, 3 stomach, 4/5 arms, 6/7 legs. |
+| `hitgroup` | `e:int("hitgroup")` | See [hitgroup values](#hitgroup-values). |
 
 ### `player_blind`
 
@@ -84,11 +84,11 @@ end)
 | `reason` | `e:int("reason")` | Disconnect only. |
 | `name` | `e:text("name")` | Disconnect only. |
 
-### `player_chat`, `player_say`
+### `player_chat`
 
 | Field | Accessor | Notes |
 | --- | --- | --- |
-| `teamonly` | `e:bool("teamonly")` | Chat only. |
+| `teamonly` | `e:bool("teamonly")` | `true` for team chat. |
 | `userid` | `e:player("userid")` | Sender. |
 | `text` | `e:text("text")` | Message. |
 
@@ -150,8 +150,9 @@ Common `reason` values:
 | 8 | CTs win (eliminated T) |
 | 9 | Ts win (eliminated CT) |
 | 10 | Draw |
+| 11 | All hostages rescued |
 | 12 | Time ran out, CT win |
-| 16 | Hostage rescued |
+| 16 | Game commencing |
 
 ### `round_announce_match_start`, `round_announce_last_round_half`, `round_announce_final`, `round_announce_match_point`, `round_announce_warmup`
 
@@ -164,7 +165,7 @@ No meaningful payload — fire to mark these moments in the match.
 | Field | Accessor | Notes |
 | --- | --- | --- |
 | `userid` | `e:player("userid")` | Planter. |
-| `site` | `e:int("site")` | Bomb site entindex. |
+| `site` | `e:int("site")` | Bombsite index, as the game describes it. Whether it's the site's entity index isn't verified. |
 
 ### `bomb_planted`, `bomb_defused`, `bomb_exploded`
 
@@ -224,7 +225,10 @@ Only field: `userid`.
 
 ### `defuser_pickup`, `defuser_dropped`
 
-Only field: `userid`.
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `entityid` | `e:int("entityid")` | The defuse kit's entity. |
+| `userid` | `e:player("userid")` | `defuser_pickup` only. |
 
 ## Grenades
 
@@ -239,16 +243,24 @@ Only field: `userid`.
 
 | Field | Accessor | Notes |
 | --- | --- | --- |
-| `entityid` | `e:int("entityid")` | The projectile ent. |
+| `userid` | `e:player("userid")` | Thrower. |
+| `entityid` | `e:int("entityid")` | The projectile ent. Not on `molotov_detonate`. |
 | `x`, `y`, `z` | `e:float(name)` | World position of detonation. |
 
 ### `inferno_startburn`, `inferno_expire`
 
-Only field: `entityid` (via `e:int`).
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `entityid` | `e:int("entityid")` | |
+| `x`, `y`, `z` | `e:float(name)` | World position. |
 
 ### `smokegrenade_expired`
 
-Only field: `entityid`.
+| Field | Accessor | Notes |
+| --- | --- | --- |
+| `userid` | `e:player("userid")` | Thrower. |
+| `entityid` | `e:int("entityid")` | |
+| `x`, `y`, `z` | `e:float(name)` | World position. |
 
 ## Hitgroup values
 
@@ -264,7 +276,9 @@ Used in `player_hurt.hitgroup`:
 | 5 | Right arm |
 | 6 | Left leg |
 | 7 | Right leg |
+| 8 | Neck |
 | 10 | Gear |
+| 11 | Special |
 
 ## Team values
 
