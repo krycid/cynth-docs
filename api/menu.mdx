@@ -1,392 +1,359 @@
 ---
 title: "menu"
-description: "Add tabs, groups, and controls to the cheat's menu - or rows to its own groups."
+description: "add tabs, groups and controls to cynth's menu, or rows to its own groups."
 ---
 
-**Setup is load-time; values are live.** Create tabs, groups, and controls at
-load time. A control's type and range can't change later, but an option list
-([`element.options`](#element)) and its label ([`element.label`](#element))
-can. Read and write `element.value` from any callback.
+make tabs, groups and controls when the script loads. a control's kind and range are fixed once it's made. its label
+and options can change. read and write `element.value` from any callback.
 
-Related: read `element.value` in [`cynth.on("frame", ...)`](/api/cynth#cynth-on-event-fn),
-or use [`element:on_change`](#elementon_change-fn) to react when the user
-changes something. Control values are saved with cynth's configs; use
-[`store`](/api/store) for data of your own.
-
-## Functions
-
-### `menu.tab(name)`
-
-Get-or-create a tab.
-
-<ParamField path="name" type="string" required>
-  Display name. Tabs with the same name are **shared across scripts** — you can
-  split one UI across multiple files.
-</ParamField>
-
-<ResponseField name="returns" type="cynth.tab" />
-
-<Warning>
-  Reserved names: `Combat`, `Visuals`, `Skins`, `Misc`, `Settings`. Script
-  tabs can't collide with the cheat's own. **8** script tabs globally. To add
-  rows to one of cynth's own groups, use [`menu.group`](#menu-group-tab-page-group).
-</Warning>
-
-When scripts have more tabs than fit in the top bar, cynth's own tabs stay
-where they are and the scripts' tabs scroll left and right with the mouse
-wheel over the tab row.
-
-### `menu.group(tab, page?, group)`
-
-One of cynth's own groups, to add your rows to. They go at the bottom of the
-group, under cynth's own rows, which never move for them.
-
-<ParamField path="tab, page, group" type="string" required>
-  The names as cynth's menu shows them, in any case. Leave the page out for a
-  tab without pages (Combat): `menu.group("Combat", "Aimbot")`.
-</ParamField>
-
-<ResponseField name="returns" type="cynth.group">
-  A group like [`tab:group`](#tabgroup-name)'s: every control below works in it.
-  A name that isn't one of cynth's groups raises an error that lists the real
-  ones.
-</ResponseField>
-
-- Several scripts can add to the same group: their rows stack in the order the
-  scripts load.
-- Values are saved in configs like any script control's, and the rows go
-  when the script unloads.
-- A group whose rows don't all fit scrolls with the mouse wheel, as cynth's
-  groups do.
-
-| Tab | Page | Groups |
-| --- | --- | --- |
-| Combat | | Aimbot, Autofire, Triggerbot, Misc |
-| Visuals | Enemies | Player ESP, Chams / Glow |
-| Visuals | Local | Chams, View |
-| Visuals | World | World, Grenades & bomb, Post processing |
-| Visuals | Movement | Indicators, Graphs, Positions, Fonts |
-| Misc | General | Misc, HUD, Panorama |
-| Misc | Movement | Main, Misc |
-| Settings | Configs | Config, Actions |
-| Settings | Lua | Scripts, Actions |
+control values are saved in cynth's configs. use [`store`](/api/store) for data of your own.
 
 ```lua
--- A toggle under Visuals > Local > View, below cynth's own rows there.
-local view = menu.group("Visuals", "Local", "View")
-local tint = view:toggle({ "Tint the view", id = "tint" }, false)
-```
-
-### `menu.accent()`
-
-<ResponseField name="returns" type="integer">
-  The user's (or current design's) accent colour, packed `0xRRGGBBAA`.
-</ResponseField>
-
-### `menu.design(table | nil)`
-
-Install (or clear, with `nil`) this script's menu design. See
-[Design](#design) below.
-
-## Tab
-
-A `cynth.tab` userdata. Field: `name: string`.
-
-### `tab:group(name)`
-
-Get-or-create a group inside the tab. Groups with the same name in the same
-tab are shared across scripts.
-
-<ResponseField name="returns" type="cynth.group" />
-
-<Warning>
-  **12** groups per tab.
-</Warning>
-
-## Group controls
-
-A `cynth.group` userdata. Field: `name: string`. Each `group:*` call returns
-a `cynth.element` userdata.
-
-<Warning>
-  **64** controls per group (a section's controls count toward its group),
-  **256** controls per script.
-</Warning>
-
-### Labels and ids
-
-Every maker below that takes a `label` also takes a table in its place:
-`{ "Label", id = "name" }`, or `{ label = "Label", id = "name" }`.
-
-- A config keeps a control's value by its tab, group and label. With an `id`, it
-  keeps it by the id instead, so a later version of the script can change the
-  label and keep the value.
-- An id is 1–64 letters, digits, `_`, `-` and `.`. Two controls of a group with
-  the same id are refused.
-- `element.id` reads it back (`nil` without one).
-
-```lua
--- v2 of a script renamed the row: the value saved by v1 is still found.
-local glow = group:toggle({ "Glow outline", id = "glow" }, true)
-```
-
-### `group:toggle(label, on?)`
-
-### `group:slider(label, min, max, value?, decimals?, unit?)`
-
-<ParamField path="decimals" type="integer" default="0">
-  0–6. `0` makes the slider integer-valued.
-</ParamField>
-
-<ParamField path="unit" type="string">
-  Suffix shown next to the value (up to 12 bytes), e.g. `" %"` or `" ms"`.
-</ParamField>
-
-### `group:choice(label, options, picked?)`
-
-<ParamField path="options" type="{string,...}" required>
-  1–**64** entries, non-empty and unique.
-</ParamField>
-
-<ParamField path="picked" type="string | integer">
-  Option text, or 1-based index.
-</ParamField>
-
-### `group:choices(label, options, picked?)`
-
-Multi-select. `picked` is a table of texts or indexes.
-
-### `group:colour(label, colour?, mode?)`
-
-<ParamField path="colour" type="integer" default="0xFFFFFFFF">
-  Initial colour.
-</ParamField>
-
-<ParamField path="mode" type='"static" | "pulse" | "rotate"' default="static">
-  The animation it starts with.
-</ParamField>
-
-Its picker has cynth's own **Static / Pulse / Rotate** tabs, as cynth's own
-colours do: a pulse goes to a second colour and back, a rotate turns round the
-colour wheel. The animation is saved with the value.
-
-| Member | Access | Notes |
-| --- | --- | --- |
-| `value` | r/w | The colour **now**: an animation's frame while one runs. Setting it sets the colour as picked. |
-| `base` | read | The colour as picked. |
-| `mode` | r/w | `"static"`, `"pulse"` or `"rotate"`. |
-| `speed` | r/w | Cycles a second, 0.05–3. |
-
-```lua
-local accent = group:colour("Accent", colour(181, 150, 235), "rotate")
+local group = menu.tab("scripts"):group("demo")
+local on = group:toggle("enabled", true)
+local size = group:slider("size", 1, 40, 12, 0, " px")
+local tint = group:colour("tint", colour.hex("#c084fc"))
+local mode = group:choice("mode", { "off", "friendly", "all" }, "friendly")
+local bind = group:hotkey("toggle bind", "mouse5", "toggle")
 
 cynth.on("frame", function()
-    canvas.rect_fill(20, 20, 120, 4, accent.value) -- turns round the colour wheel
+    if not on.value then return end
+    canvas.text(10, 10, "mode = " .. mode.value, tint.value, { size = size.value })
 end)
 ```
 
-### `group:textbox(label, text?, length?)`
-
-<ParamField path="length" type="integer" default="64">
-  Max characters, **1–255**.
-</ParamField>
-
-Its value changes with every key. To act when Enter is pressed in it, use
-[`element:on_submit`](#elementon_submit-fn).
-
-### `group:button(label, fn)`
-
-Clicking runs `fn()` at the **start of the next frame** (not inline). The
-callback has a 500 ms budget.
-
-### `group:folder(label)`
-
-A button that opens the script's own folder, the one
-[`files`](/api/files) works in (`C:\cynth\lua\data\<script>\`), in Explorer.
-It's made first if it isn't there.
-
-### `group:label(text)`
-
-Static text. Up to 128 bytes.
-
-### `group:hotkey(label, key?, mode?)`
-
-<ParamField path="key" type="string | integer">
-  Initial binding. See `keys.name` for the accepted names.
-</ParamField>
-
-<ParamField path="mode" type='"always" | "hold" | "toggle"' default="hold" />
-
-### `group:divider(text?)`
-
-A rule across the group to separate its rows. With `text`, a heading sits at
-the rule's left (up to 48 bytes).
-
-### `group:section(name, open?)`
-
-A heading that opens and closes the rows under it. Clicking it in the menu
-toggles it.
-
-<ParamField path="open" type="boolean" default="true">
-  Whether it starts open.
-</ParamField>
-
-A section makes controls the same way a group does: `section:toggle(...)`,
-`section:slider(...)` and the rest (anything but another section). Those
-controls sit under the section, even ones made after other rows of the
-group. Like a group, a section's heading is its **`name`**: `section:label(text)`
-makes a label under it.
+## tab
 
 ```lua
-local advanced = group:section("Advanced", false)
-local smooth   = advanced:slider("Smoothing", 0, 10, 4)
-local log      = advanced:toggle("Log to chat")
+menu.tab(name)
 ```
 
-### `group:list(label, options, picked?, rows?)`
+gets or makes a tab and returns it. scripts that use the same name share the tab, so one menu can be split across
+files. cynth's own tab names can't be used: combat, visuals, skins, misc and settings. to add rows to one of cynth's own
+groups, use [`menu.group`](#group).
 
-A box of rows with one picked, under its label. The mouse wheel scrolls
-through rows that don't fit (there's no scroll bar).
+when the script tabs don't fit the top bar, they scroll with the mouse wheel over the tab row. cynth's own tabs stay
+where they are.
 
-<ParamField path="options" type="{string,...}" required>
-  0–**256** entries, unique. A list may start empty and get its rows later
-  through `element.options`.
-</ParamField>
+## group
 
-<ParamField path="picked" type="string | integer">
-  Option text, or 1-based index.
-</ParamField>
+```lua
+menu.group(tab, [page,] group)
+```
 
-<ParamField path="rows" type="integer" default="6">
-  How many rows show at once, 2–12.
-</ParamField>
+one of cynth's own groups, to add your rows to. they go at the bottom of the group, under cynth's own rows, which never
+move for them. the names are the ones cynth's menu shows, in any case. leave the page out for a tab without pages:
+`menu.group("combat", "aimbot")`.
 
-## Element
+returns a group like [`tab:group`](#tabgroup)'s, so every control below works in it. a name that isn't one of cynth's
+groups raises an error that lists the real ones.
 
-Every control returns a `cynth.element`. Common members:
+several scripts can add to the same group. their rows stack in the order the scripts loaded. the values are saved in
+configs like any script control's, and the rows go when the script unloads. a group whose rows don't fit scrolls with
+the mouse wheel, like cynth's own.
 
-| Member | Access | Type | Notes |
+| tab | page | groups |
+| --- | --- | --- |
+| combat | | aimbot, autofire, triggerbot, misc |
+| visuals | enemies | player esp, chams / glow |
+| visuals | local | chams, view |
+| visuals | world | world, grenades & bomb, post processing |
+| visuals | movement | indicators, graphs, positions, fonts |
+| misc | general | misc, hud, panorama |
+| misc | movement | main, misc |
+| settings | configs | config, actions |
+| settings | lua | scripts, actions |
+
+```lua
+-- a toggle under visuals > local > view, below cynth's own rows
+local view = menu.group("visuals", "local", "view")
+local tint = view:toggle({ "tint the view", id = "tint" }, false)
+```
+
+## accent
+
+```lua
+menu.accent()
+```
+
+returns the menu's accent colour: the user's, or the current design's.
+
+## tab:group
+
+```lua
+tab:group(name)
+```
+
+gets or makes a group in the tab and returns it. scripts share a group when they use the same tab and group name. a
+tab has a read-only `name`, and so does a group.
+
+## labels and ids
+
+every control below that takes a `label` also takes a table in its place: `{ "label", id = "name" }` or
+`{ label = "label", id = "name" }`.
+
+a config keeps a control's value by its tab, group and label. with an `id` it keeps it by the id, so a later version of
+the script can rename the row and keep the value. an id is 1 to 64 letters, digits, `_`, `-` and `.`, and two controls
+in a group can't share one. `element.id` reads it back, `nil` without one.
+
+```lua
+-- version 2 renamed the row, and the value version 1 saved is still found
+local glow = group:toggle({ "glow outline", id = "glow" }, true)
+```
+
+## group:toggle
+
+```lua
+group:toggle(label [, on])
+```
+
+## group:slider
+
+```lua
+group:slider(label, min, max [, value [, decimals [, unit]]])
+```
+
+`decimals` goes from 0 to 6. it's 0 by default, which makes a slider of whole numbers. `unit` is shown after the value,
+like `" %"` or `" ms"`.
+
+## group:choice
+
+```lua
+group:choice(label, options [, picked])
+```
+
+a dropdown with one pick. `options` is a list of different, non-empty strings. `picked` is an option's text or its
+index, counting from 1.
+
+## group:choices
+
+```lua
+group:choices(label, options [, picked])
+```
+
+a dropdown with any number of picks. `picked` is a list of texts or indexes.
+
+## group:colour
+
+```lua
+group:colour(label [, colour [, mode]])
+```
+
+a colour picker, `0xffffffff` by default. `mode` is the animation it starts with: `"static"` (the default), `"pulse"`
+or `"rotate"`. the picker has cynth's own static, pulse and rotate tabs: a pulse goes to a second colour and back, and
+a rotate turns round the colour wheel. the animation is saved with the colour.
+
+| member | access | notes |
+| --- | --- | --- |
+| `value` | read, write | the colour right now, so an animation's current frame. setting it sets the colour as picked |
+| `base` | read | the colour as picked |
+| `mode` | read, write | `"static"`, `"pulse"` or `"rotate"` |
+| `speed` | read, write | cycles a second, 0.05 to 3 |
+
+```lua
+local accent = group:colour("accent", colour(181, 150, 235), "rotate")
+
+cynth.on("frame", function()
+    canvas.rect_fill(20, 20, 120, 4, accent.value)   -- turns round the colour wheel
+end)
+```
+
+## group:textbox
+
+```lua
+group:textbox(label [, text [, length]])
+```
+
+a text box. `length` is the most characters it takes, 1 to 255 and 64 by default. its value changes with every key.
+to act when enter is pressed in it, use [`element:on_submit`](#elementon_submit).
+
+## group:button
+
+```lua
+group:button(label, fn)
+```
+
+a click runs `fn()` at the start of the next frame.
+
+## group:folder
+
+```lua
+group:folder(label)
+```
+
+a button that opens the script's own folder in explorer, the one [`files`](/api/files) works in
+(`c:\cynth\lua\data\<script>\`). the folder is made first if it isn't there.
+
+## group:label
+
+```lua
+group:label(text)
+```
+
+a line of text.
+
+## group:hotkey
+
+```lua
+group:hotkey(label [, key [, mode]])
+```
+
+a key bind. `key` is a key's name or code, see [`keys.name`](/api/keys#name). `mode` is `"always"`, `"hold"` (the
+default) or `"toggle"`.
+
+## group:divider
+
+```lua
+group:divider([text])
+```
+
+a line across the group between its rows. with `text`, a heading sits at the line's left.
+
+## group:section
+
+```lua
+group:section(name [, open])
+```
+
+a heading that opens and closes the rows under it. it starts open unless `open` is `false`.
+
+a section makes controls the same way a group does, `section:toggle(...)`, `section:slider(...)` and the rest,
+anything but another section. they sit under the section, even when made after other rows of the group. the section's
+heading is its `name`, so `section:label(text)` makes a label under it.
+
+```lua
+local advanced = group:section("advanced", false)
+local smooth = advanced:slider("smoothing", 0, 10, 4)
+local log = advanced:toggle("log to chat")
+```
+
+## group:list
+
+```lua
+group:list(label, options [, picked [, rows]])
+```
+
+a box of rows under its label, with one picked. the mouse wheel scrolls rows that don't fit. there's no scroll bar.
+`options` is a list of different strings, and can start empty and get its rows later through `element.options`.
+`picked` is an option's text or index. `rows` is how many show at once, 2 to 12 and 6 by default.
+
+## element
+
+every control returns a `cynth.element`.
+
+| member | access | type | notes |
 | --- | --- | --- | --- |
-| `value` | read/write | per kind | See below. |
-| `visible` | read/write | boolean | Hide the row without removing it. Hiding a section hides its rows too. |
-| `label` | read/write | string | Setting it renames the row; the value stays where the config keeps it. A section has `name` instead (also settable). A `label` or `divider` control's text is its `value`. |
-| `id` | read | string \| nil | The id it was made with. See [Labels and ids](#labels-and-ids). |
-| `kind` | read | string | `"toggle" \| "slider" \| "choice" \| "choices" \| "colour" \| "textbox" \| "button" \| "label" \| "hotkey" \| "divider" \| "section" \| "list" \| "folder"` |
-| `options` | read/write | `{string,...}` | `choice`, `choices` and `list` only. See [Changing options](#changing-options). |
+| `value` | read, write | depends on the kind | see below |
+| `visible` | read, write | boolean | hides the row without removing it. hiding a section hides its rows |
+| `label` | read, write | string | renames the row. the value stays where the config keeps it. a section has `name` instead, and a `label` or `divider` control's text is its `value` |
+| `id` | read | string or nil | the id it was made with, see [labels and ids](#labels-and-ids) |
+| `kind` | read | string | `"toggle"`, `"slider"`, `"choice"`, `"choices"`, `"colour"`, `"textbox"`, `"button"`, `"label"`, `"hotkey"`, `"divider"`, `"section"`, `"list"` or `"folder"` |
+| `options` | read, write | list of strings | `choice`, `choices` and `list` only, see [changing options](#changing-options) |
 
-Two handles to the same control compare equal with `==`.
-
-**Value types per kind**
+two handles to the same control are equal with `==`.
 
 | kind | `value` |
 | --- | --- |
-| `toggle` | `boolean` |
-| `slider` | `number` (integer if `decimals == 0`) |
-| `choice` | `string` (the picked option). Also `index: integer` (1-based, r/w). |
-| `choices` | `{string,...}`. Method `elem:has(option) -> boolean`. |
-| `colour` | `integer` (packed), the colour now. Also `base`, `mode` and `speed`: see [`group:colour`](#groupcolour-label-colour-mode). |
-| `textbox` | `string` |
-| `label` | `string` |
-| `hotkey` | `boolean` (settable only in `"toggle"` mode). Also `key: string\|nil` (r/w) and `mode: string` (r/w). |
-| `divider` | `string`, its heading (`""` for none). |
-| `section` | `boolean`, `true` while it's open. Also `name: string` (read). |
-| `list` | `string \| nil`, the picked row. Also `index: integer \| nil` (1-based, r/w). Both are `nil` while the list has no rows. |
-| `button`, `folder` | not settable; reading returns `nil`. |
+| `toggle` | boolean |
+| `slider` | number, a whole number when `decimals` is 0 |
+| `choice` | string, the picked option. `index` reads and sets it by number, from 1 |
+| `choices` | list of strings. `element:has(option)` tells whether an option is picked |
+| `colour` | integer, the colour right now. also `base`, `mode` and `speed`, see [`group:colour`](#groupcolour) |
+| `textbox` | string |
+| `label` | string |
+| `hotkey` | boolean, settable only in `"toggle"` mode. `key` (string or nil) and `mode` read and set the bind |
+| `divider` | string, its heading, `""` for none |
+| `section` | boolean, `true` while it's open. `name` reads its heading |
+| `list` | string or nil, the picked row. `index` reads and sets it by number, from 1. both are `nil` while the list is empty |
+| `button`, `folder` | reads as `nil` and can't be set |
 
-### Changing options
+## changing options
 
-Assign a new list to `element.options` to replace a `choice`'s, `choices`'
-or `list`'s options. The same limits apply as when it was made (1–64 for a
-choice or choices, 0–256 for a list). Reading `element.options` returns a
-copy.
+set `element.options` to a new list to replace a `choice`'s, `choices`' or `list`'s options. the new list follows the
+same rules as when the control was made. reading `element.options` gives a copy.
 
-What was picked stays picked if the new options still have it (matched by
-text). When a `choice`'s or `list`'s pick is gone, it takes the pick saved for
-it in the config if the new options have that, or else the first option.
+a pick stays picked if the new options still have it, matched by text. when a `choice`'s or `list`'s pick is gone, it
+takes the pick saved for it in the config if the new options have that, or else the first option.
 
 ```lua
-local maps = group:list("Maps", {})
+local maps = group:list("maps", {})
 
 maps.options = { "ancient", "anubis", "dust2", "inferno", "mirage" }
 ```
 
-### `element:on_change(fn)`
-
-Call `fn(value, element)` when the control's value is changed **in the
-menu** or **by a config** being loaded or reset. It's not called when your
-script sets `element.value` itself.
-
-- It runs at the start of the next frame, with a 100 ms time limit.
-- For a `hotkey`, it runs when the bind turns on or off.
-- `nil` removes the function.
-- It returns the element, so it can be chained.
-- Buttons, labels and dividers have no value, so they raise an error.
+## element:on_change
 
 ```lua
-local mode = group:choice("Mode", { "Off", "Low", "High" })
+element:on_change(fn)
+```
+
+calls `fn(value, element)` when the value is changed in the menu, or by a config being loaded or reset. setting
+`element.value` from your script doesn't call it. it runs at the start of the next frame. a hotkey's runs when the bind
+turns on or off.
+
+`nil` removes it. it returns the element, so calls can be chained. buttons, labels and dividers have no value and raise
+an error.
+
+```lua
+local mode = group:choice("mode", { "off", "low", "high" })
     :on_change(function(value)
         cynth.chat("mode is now " .. value)
     end)
 ```
 
-### `element:show_while(other, value?)`
-
-Show this control only while another control says so. The row slides open
-and closed like cynth's own rows.
-
-| `other` is a | Shown while |
-| --- | --- |
-| `toggle` or `hotkey` | it's on (or off, with `value = false`) |
-| `choice` or `list` | its pick is `value` (an option's text or 1-based index; required) |
-| `choices` | `value` is among its picks (required) |
-
-Any other kind of control can't be used as `other`.
-
-- The control also hides while `other` is hidden, whether by its own
-  `show_while`, its `visible`, or its section being hidden. So rules chain.
-  (A section that's only closed doesn't count as hidden.)
-- A rule that would loop back to this control is refused.
-- `nil` removes the rule.
-- It returns the element, so it can be chained.
+## element:show_while
 
 ```lua
-local glow       = group:toggle("Glow", true)
-local glow_style = group:choice("Glow style", { "Soft", "Hard" }):show_while(glow)
-local glow_size  = group:slider("Glow size", 1, 20, 6):show_while(glow_style, "Soft")
+element:show_while(other [, value])
 ```
 
-### `element:swatch(colour?, mode?)`
+shows the control only while another control says so. the row slides open and closed like cynth's own rows.
 
-Hang a colour swatch off the right-hand end of a `toggle`'s, `choice`'s or
-`choices`' row, as cynth's own rows carry them. A dropdown is narrowed to make
-room.
+| `other` is a | shown while |
+| --- | --- |
+| `toggle` or `hotkey` | it's on, or off with `value = false` |
+| `choice` or `list` | its pick is `value`, an option's text or index. `value` is needed |
+| `choices` | `value` is one of its picks. `value` is needed |
 
-<ParamField path="colour" type="integer" default="0xFFFFFFFF" />
-
-<ParamField path="mode" type='"static" | "pulse" | "rotate"' default="static" />
-
-<ResponseField name="returns" type="cynth.element">
-  A `colour` element of its own, just like [`group:colour`](#groupcolour-label-colour-mode)'s,
-  with its modes. A config keeps its value by its row's label (or id) and its
-  place on the row.
-</ResponseField>
-
-**4** swatches per row.
+no other kind of control can be `other`. the control also hides while `other` is hidden, by its own `show_while`, its
+`visible` or its section being hidden, so rules chain. a section that's only closed doesn't count as hidden. a rule that
+would loop back to the control is refused. `nil` removes it, and it returns the element.
 
 ```lua
-local glow  = group:toggle({ "Glow", id = "glow" }, true)
+local glow = group:toggle("glow", true)
+local glow_style = group:choice("glow style", { "soft", "hard" }):show_while(glow)
+local glow_size = group:slider("glow size", 1, 20, 6):show_while(glow_style, "soft")
+```
+
+## element:swatch
+
+```lua
+element:swatch([colour [, mode]])
+```
+
+hangs a colour swatch off the right end of a `toggle`, `choice` or `choices` row, like cynth's own rows have. a
+dropdown is narrowed to make room. `colour` is `0xffffffff` and `mode` is `"static"` by default.
+
+returns a `colour` element of its own, like [`group:colour`](#groupcolour)'s, with its modes. a config keeps its value
+by its row's label or id and its place on the row.
+
+```lua
+local glow = group:toggle({ "glow", id = "glow" }, true)
 local inner = glow:swatch(colour(181, 150, 235), "rotate")
 local outer = glow:swatch(colour(235, 235, 240))
 ```
 
-### `element:on_submit(fn)`
-
-A `textbox`'s: call `fn(text, element)` when Enter is pressed in it. It runs at
-the start of the next frame. `nil` removes the function, and it returns the
-element.
+## element:on_submit
 
 ```lua
-local search = group:textbox("Find a player (Enter)", "", 32)
+element:on_submit(fn)
+```
+
+a text box's. calls `fn(text, element)` when enter is pressed in it, at the start of the next frame. `nil` removes it,
+and it returns the element.
+
+```lua
+local search = group:textbox("find a player (enter)", "", 32)
     :on_submit(function(text)
         for _, p in ipairs(game.players()) do
             if p.name:lower():find(text:lower(), 1, true) then
@@ -396,90 +363,68 @@ local search = group:textbox("Find a player (Enter)", "", 32)
     end)
 ```
 
-```lua
-local tab   = menu.tab("Scripts")
-local g     = tab:group("Demo")
-local on    = g:toggle("Enabled", true)
-local size  = g:slider("Size", 1, 40, 12, 0, " px")
-local tint  = g:colour("Tint", colour.hex("#C084FC"))
-local pick  = g:choice("Mode", { "off", "friendly", "all" }, "friendly")
-local bind  = g:hotkey("Toggle bind", "mouse5", "toggle")
+## design
 
-cynth.on("frame", function()
-    if not on.value then return end
-    canvas.text(10, 10, "mode = " .. pick.value, tint.value, { size = size.value })
-end)
+```lua
+menu.design(design)
 ```
 
-## Design
+replaces how cynth draws its whole menu, to re-skin it. `menu.design(nil)` takes the script's design off.
 
-<Note>
-  `menu.design` replaces how cynth renders its own menu. Use only when you
-  want to completely re-skin the cheat. Design code shares a 40 ms-per-frame
-  budget across all parts.
-</Note>
-
-Pass a table to `menu.design` whose keys describe layout, palette, and
-per-part render functions. Minimal shape:
+the table names the design and gives its palette, its layout and a function for each part it draws itself. every part
+function gets a [`cynth.menu_part`](#the-part-argument).
 
 ```lua
 menu.design({
-    name    = "My Theme",
-    palette = { accent = colour.hex("#C084FC") },
-    layout  = { tabs = "side", font = "smooth" },
+    name = "my theme",
+    palette = { accent = colour.hex("#c084fc") },
+    layout = { tabs = "side", font = "smooth" },
 
-    -- Every menu part is a function receiving a cynth.menu_part.
     checkbox = function(p)
         canvas.rect_fill(p.bx, p.by, p.bw, p.bh, p.on and p.colours.accent or 0x00000080, 4)
-        canvas.text(p.bx + p.bw + 6, p.by, p.label, 0xFFFFFFFF, { size = 12 })
+        canvas.text(p.bx + p.bw + 6, p.by, p.label, 0xffffffff, { size = 12 })
     end,
 })
 ```
 
-Part names you can override: `window`, `title`, `tab`, `subtabs`, `subtab`,
-`group`, `checkbox`, `slider`, `combo`, `list`, `list_item`, `button`,
-`textbox`, `keybind`, `swatch`, `gear`, `popup`, `label`, `heading`, `frame`,
-`overlay`, `overlay_title`, `overlay_row`, `overlay_bar`, `overlay_text`,
-`media`.
+parts a design can draw: `window`, `title`, `tab`, `subtabs`, `subtab`, `group`, `checkbox`, `slider`, `combo`,
+`list`, `list_item`, `button`, `textbox`, `keybind`, `swatch`, `gear`, `popup`, `label`, `heading`, `frame`, `overlay`,
+`overlay_title`, `overlay_row`, `overlay_bar`, `overlay_text` and `media`.
 
-### Layout keys
+### layout keys
 
-| Key | Type | |
+| key | type | notes |
 | --- | --- | --- |
-| `tabs` | `"title" \| "row" \| "side"` | Tab placement. |
-| `font` | `"smooth" \| "sharp" \| cynth.font` | Global font. |
+| `tabs` | string | where the tabs go: `"title"`, `"row"` or `"side"` |
+| `font` | string or `cynth.font` | `"smooth"`, `"sharp"` or a font of your own |
 | `tab_pad`, `tab_gap`, `tab_min` | number | |
 | `group_drop`, `group_clip`, `group_rows` | mixed | |
 | `window_rounding` | number | |
-| `lowercase` | boolean | Lowercase all labels. |
+| `lowercase` | boolean | every label in lowercase |
 | `bold_font` | boolean | |
 | `font_size` | number | |
 | `animations` | boolean | |
 
-Sub-tables: `window { w, h, rounding, shadow }`,
-`side { x, y, w, h, time, rest, single }`,
-`search { x, y, w, h, pad }`,
-`content { x, y, w, h, gap }`,
-`group { margin, pad, width, drop, clip, rows }`,
-`rows { check, check_gap, frame, gap, label, after_check, slider, slider_bar, slider_bar_h }`,
-`list { row, offset, pad = {x, y}, spacing = {x, y} }`,
-`media { w, h, button = { x, y, w, h } }`.
+tables inside the layout:
 
-### Palette keys
+- `window { w, h, rounding, shadow }`
+- `side { x, y, w, h, time, rest, single }`
+- `search { x, y, w, h, pad }`
+- `content { x, y, w, h, gap }`
+- `group { margin, pad, width, drop, clip, rows }`
+- `rows { check, check_gap, frame, gap, label, after_check, slider, slider_bar, slider_bar_h }`
+- `list { row, offset, pad = { x, y }, spacing = { x, y } }`
+- `media { w, h, button = { x, y, w, h } }`
 
-`window_top`, `window_bottom`, `panel_top`, `panel_bottom`, `border`,
-`border_inner`, `text`, `accent`.
+### palette keys
 
-### Part callback argument (`cynth.menu_part`)
+`window_top`, `window_bottom`, `panel_top`, `panel_bottom`, `border`, `border_inner`, `text` and `accent`.
 
-Readable fields inside a part function:
+### the part argument
 
-`part`, `x`, `y`, `w`, `h`, `bx`, `by`, `bw`, `bh`, `room`, `label`, `text`,
-`value`, `hover`, `on`, `hovered`, `held`, `open`, `active`, `warn`, `multi`,
-`panel`, `pill`, `index`, `count`, `icon`, `colours`, `alpha`.
+a part function can read: `part`, `x`, `y`, `w`, `h`, `bx`, `by`, `bw`, `bh`, `room`, `label`, `text`, `value`,
+`hover`, `on`, `hovered`, `held`, `open`, `active`, `warn`, `multi`, `panel`, `pill`, `index`, `count`, `icon`,
+`colours` and `alpha`.
 
-For the `media` part, additionally: `elapsed`, `duration`, `levels`, and a
-method `elem:artwork(x, y, w, h, rounding?, tint?) -> boolean`.
-
-Not every field is meaningful for every part — unused fields read as `nil` or
-`0`.
+the `media` part also has `elapsed`, `duration` and `levels`, and a method, `p:artwork(x, y, w, h [, rounding [, tint]])`,
+that returns a boolean. fields a part doesn't use read as `nil` or 0.

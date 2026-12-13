@@ -1,59 +1,10 @@
 ---
 title: "web"
-description: "HTTP requests, once you allow them."
+description: "http requests."
 ---
 
-**Off until you allow it.** A script that can reach the web can send anything
-it can read to anyone, so cynth leaves web requests off. Turn them on in
-**Settings → Lua → Actions → Allow web requests**. The choice is saved on
-your computer, not in a config, so loading someone else's config never turns
-it on.
-
-While web requests are off, `web.get` and `web.post` raise an error that says
-so.
-
-## Functions
-
-### `web.get(url, fn, options?)`
-
-### `web.post(url, body, fn, options?)`
-
-Start a request. It's made away from the game's threads, and `fn(response)`
-runs at the start of a later frame, once the answer arrives or the request
-fails.
-
-<ParamField path="url" type="string" required>
-  `http://` or `https://`, no spaces, up to 2048 bytes.
-</ParamField>
-
-<ParamField path="body" type="string" required>
-  `web.post` only. Up to **1 MB**.
-</ParamField>
-
-<ParamField path="fn" type="function" required>
-  `fn(response)`, given a table (below). It has a 500 ms time limit.
-</ParamField>
-
-<ParamField path="options" type="table">
-  - `headers`: `{ ["Name"] = "value", ... }`, up to **16**. A name is letters, digits and `-`; a value is one line.
-  - `timeout`: seconds, 1–30 (10 when left out).
-</ParamField>
-
-<ResponseField name="returns" type="true" />
-
-**Response table**
-
-| Key | Type | Notes |
-| --- | --- | --- |
-| `ok` | boolean | The server answered with a status from 200 to 299. |
-| `status` | integer | The HTTP status, or `0` when the request failed. |
-| `body` | string | The answer's text (empty when the request failed). An answer over **4 MB** counts as failed. |
-| `error` | string \| nil | Why the request failed, e.g. `"the server took too long"`. `nil` when an answer came. |
-
-<Warning>
-  **8** requests at once per script, **16** across all scripts. Unloading a
-  script stops its requests, and their functions are never called.
-</Warning>
+web requests need allow web requests turned on in settings > lua > actions. until then `web.get` and `web.post` raise an
+error that says so.
 
 ```lua
 web.get("https://example.com/", function(response)
@@ -65,14 +16,44 @@ web.get("https://example.com/", function(response)
 end, { timeout = 5 })
 ```
 
+## get
+
 ```lua
--- Send JSON.
-web.post("https://example.com/api", json.encode({ hello = "world" }), function(response)
-    print(response.status)
-end, { headers = { ["Content-Type"] = "application/json" } })
+web.get(url, fn [, options])
 ```
 
-## Clipboard
+starts a get request. it's made away from the game's threads, and `fn(response)` runs at the start of a later frame,
+once the answer comes or the request fails. returns `true`.
 
-[`cynth.clipboard`](/api/cynth#cynth-clipboard-text) reads and writes the
-system clipboard. It doesn't need web requests to be on.
+- `url` starts with `http://` or `https://` and has no spaces.
+- `options.headers` is a table like `{ ["name"] = "value" }`. a name is letters, digits and `-`, and a value is one
+  line.
+- `options.timeout` is in seconds, from 1 to 30 and 10 by default.
+
+unloading a script stops its requests, and their functions are never called.
+
+## post
+
+```lua
+web.post(url, body, fn [, options])
+```
+
+starts a post request that sends `body`. everything else works like `web.get`.
+
+```lua
+-- send json
+web.post("https://example.com/api", json.encode({ hello = "world" }), function(response)
+    print(response.status)
+end, { headers = { ["content-type"] = "application/json" } })
+```
+
+## response
+
+the table `fn` gets:
+
+| key | type | notes |
+| --- | --- | --- |
+| `ok` | boolean | the server answered with a status from 200 to 299 |
+| `status` | integer | the http status, or 0 when the request failed |
+| `body` | string | the answer's text, empty when the request failed |
+| `error` | string or nil | why the request failed, like `"the server took too long"`. `nil` when an answer came |

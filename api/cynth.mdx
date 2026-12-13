@@ -1,121 +1,91 @@
 ---
 title: "cynth"
-description: "Core: event listeners, metadata, chat, sound, notifications, your name, panorama, clipboard."
+description: "script events, chat lines, sounds, notifications, your name, panorama and the clipboard."
 ---
 
-**Available anywhere.** The `cynth` table is where lifecycle lives —
-subscribing to the script events (`frame`, `tick`, `unload`, and one for each
-[move](#moves) cynth's movement features pull off), sending feedback to the
-user (chat, sound, cynth's own notifications), changing your name, and running
-JavaScript in the game's own UI.
+the `cynth` table holds the script's own events and the ways a script talks to you: chat lines, sounds and
+notifications. it can also change your name, run panorama javascript and use the clipboard.
 
-See also: [`game.on`](/api/game#game-on-name-fn) for CS2 engine events,
-[`menu.tab`](/api/menu#menu-tab-name) for adding UI.
-
-## Fields
-
-### `cynth.name`
-
-<ParamField path="cynth.name" type="string">
-  The script's file name, e.g. `"hello.lua"`. Read-only.
-</ParamField>
-
-## Functions
-
-### `cynth.time()`
-
-<ParamField path="returns" type="number">
-  Monotonic seconds since cynth loaded. Backed by
-  `QueryPerformanceCounter` — not affected by the system wall clock.
-</ParamField>
+## name
 
 ```lua
-local t0 = cynth.time()
--- ... do work ...
-print(("took %.2f ms"):format((cynth.time() - t0) * 1000))
+cynth.name
 ```
 
-### `cynth.menu_open()`
+the script's file name, like `"hello.lua"`. read-only.
 
-<ParamField path="returns" type="boolean">
-  `true` while the cynth menu is visible.
-</ParamField>
+## time
+
+```lua
+cynth.time()
+```
+
+seconds since cynth loaded, from a steady clock. changing the system time doesn't move it.
+
+```lua
+local start = cynth.time()
+-- work
+print(("took %.2f ms"):format((cynth.time() - start) * 1000))
+```
+
+## menu_open
+
+```lua
+cynth.menu_open()
+```
+
+`true` while the cynth menu is open.
 
 ```lua
 cynth.on("frame", function()
-    -- Don't draw world overlays while the user is in the menu.
     if cynth.menu_open() then return end
-    -- ... draw stuff ...
+    -- draw here
 end)
 ```
 
-### `cynth.on(event, fn)`
+## on
 
-Subscribe to one of the script lifecycle events.
+```lua
+cynth.on(event, fn)
+```
 
-<ParamField path="event" type="string" required>
-  `"frame"`, `"tick"`, `"unload"`, or one of the [moves](#moves) (`"edgebug"`,
-  `"wallsurf"`, ...).
-</ParamField>
+listens to one of the script's events. returns a [listener](#listener).
 
-<ParamField path="fn" type="function" required>
-  Callback. Argument depends on the event (see below).
-</ParamField>
-
-<ResponseField name="returns" type="cynth.listener">
-  A listener handle with method `:cancel()` to unsubscribe.
-</ResponseField>
-
-| Event | Callback signature | When it runs |
+| event | fn gets | when |
 | --- | --- | --- |
-| `"frame"` | `fn(dt: number)` | Every frame the game renders. **Only time the `canvas` can draw.** |
-| `"tick"` | `fn(cmd: cynth.command)` | Once per outgoing usercmd, on the game thread. |
-| `"unload"` | `fn()` | When the script is unloaded. Not called if an error killed the script. |
-| `"edgebug"`, `"wallsurf"`, ... | `fn(move: table)` | Each time one of cynth's own movement features pulls that move off, on the game thread. See [Moves](#moves). |
+| `"frame"` | `dt`, seconds since the last frame | every frame the game draws. the canvas only draws here |
+| `"tick"` | `cmd`, a [command](/api/game#tick-commands) | once for each command you send, on the game's thread |
+| `"unload"` | nothing | when the script unloads. not when an error stopped it |
+| a [move](#moves) | `move`, a table | when one of cynth's movement features pulls the move off, on the game's thread |
 
 ```lua
 local paint = cynth.on("frame", function(dt)
-    -- draw stuff
+    -- draw here
 end)
 
--- Later:
+-- later
 paint:cancel()
 ```
 
-### Moves
+## moves
 
-Each move cynth's own movement features pull off is an event of its own,
-named for the move. Listen to the ones you want:
+every move cynth's movement features pull off is an event of its own, named for the move: `"edgebug"`, `"jumpbug"`,
+`"pixelsurf"`, `"texturebug"`, `"wallsurf"`, `"risebug"`, `"edgejump"`, `"longjump"` and `"minijump"`.
 
-| Event | When |
-| --- | --- |
-| `"edgebug"` | An edgebug. |
-| `"jumpbug"` | A jumpbug. |
-| `"pixelsurf"` | A pixelsurf. |
-| `"texturebug"` | A texturebug. |
-| `"wallsurf"` | A wallsurf. |
-| `"risebug"` | A risebug. |
-| `"edgejump"` | An edge jump. |
-| `"longjump"` | A long jump. |
-| `"minijump"` | A mini jump. |
+the listener gets one table:
 
-Each listener is called with one table:
-
-| Key | Type | Notes |
+| key | type | notes |
 | --- | --- | --- |
-| `kind` | string \| nil | An edgebug's: `"advanced"` or `"assisted"`, when it was one. `nil` otherwise, and for every other move. |
-| `x`, `y`, `z` | number \| nil | Your position. |
-| `vx`, `vy`, `vz` | number \| nil | Your velocity. |
-| `speed` | number \| nil | Horizontal speed, as `cmd.speed` and `player.speed` measure it. |
+| `kind` | string or nil | an edgebug's kind, `"advanced"` or `"assisted"`, when it was one. `nil` for every other move |
+| `x`, `y`, `z` | number or nil | your position |
+| `vx`, `vy`, `vz` | number or nil | your velocity |
+| `speed` | number or nil | your horizontal speed, measured like `cmd.speed` and `player.speed` |
 
-The position, velocity and speed are where you were and how you moved as the
-command cynth counted the move in began (cynth's own start of that command,
-past the commands not predicted yet). They're all `nil` when cynth couldn't
-tell.
+the position, velocity and speed are from the start of the command cynth counted the move in. they're `nil` when cynth
+couldn't tell.
 
-A move listener has a 25 ms time limit. Like `"tick"`, it runs on the game's
-thread, so it can use [`game.trace`](/api/game#game-trace-x1-y1-z1-x2-y2-z2-kind)
-and [`game.bullet`](/api/game#game-bullet-x1-y1-z1-x2-y2-z2) but can't draw.
+move listeners run on the game's thread, like `"tick"`. they can use [`game.trace`](/api/game#trace) and
+[`game.bullet`](/api/game#bullet), and they can't draw.
 
 ```lua
 local count = 0
@@ -128,7 +98,7 @@ cynth.on("edgebug", function(move)
 end)
 ```
 
-To hear every move, listen to each by name:
+to hear every move, listen to each one by name:
 
 ```lua
 local moves = { "edgebug", "jumpbug", "pixelsurf", "texturebug", "wallsurf",
@@ -141,201 +111,128 @@ for _, name in ipairs(moves) do
 end
 ```
 
-See the [move log](/examples/move-log) for a whole script built on them.
+the [move log](/examples/move-log) example is a whole script built on them.
 
-<Warning>
-  Each `(script, event)` pair can have at most **64** live listeners, and
-  **1024** added-ever (cancelled ones count). Don't register one per frame.
-</Warning>
-
-### `cynth.sound(path, volume?)`
-
-Play an engine sound.
-
-<ParamField path="path" type="string" required>
-  The sound's path, **starting with `sounds/`**, e.g. `"sounds/ui/coin_pickup_01"`.
-  Letters, digits, `_`, `-`, `.` and `/` only, up to 160 bytes (case and `\`
-  don't matter). `.vsnd` and `.vsnd_c` may be left on. Any other path raises an
-  error.
-</ParamField>
-
-<ParamField path="volume" type="number" default="100">
-  0–100.
-</ParamField>
-
-<ResponseField name="returns" type="boolean">
-  `true` if queued, `false` if the rate limit (8 concurrent + 8/s) is spent.
-</ResponseField>
+## sound
 
 ```lua
--- "Coin", one of the clips cynth's own sound settings offer
+cynth.sound(path [, volume])
+```
+
+plays a game sound. `path` starts with `sounds/`, like `"sounds/ui/coin_pickup_01"`, and any other path raises an
+error. `volume` goes from 0 to 100 and is 100 when left out. returns `true` when the sound is queued and `false`
+when too many are asked for at once.
+
+```lua
+-- "coin", one of the sounds cynth's own sound settings offer
 cynth.sound("sounds/ui/coin_pickup_01", 70)
 ```
 
-### `cynth.chat(text, colour?)`
-
-Write a local chat line as `cynth » text`. Only you see it. To say something
-in the match's chat as you, use [`game.say`](/api/game#game-say-text-team).
-
-<ParamField path="text" type="string" required>
-  Message to show. Empty string returns `false`.
-</ParamField>
-
-<ParamField path="colour" type="integer">
-  Packed `0xRRGGBBAA` colour for the message.
-</ParamField>
-
-<ResponseField name="returns" type="boolean">
-  `true` on success, `false` if the rate limit (8 concurrent + 4/s) is spent
-  or `text` is empty.
-</ResponseField>
+## chat
 
 ```lua
-cynth.chat("hello", colour.hex("#C084FC"))
+cynth.chat(text [, colour])
 ```
 
-### `cynth.notify(text, accent?)`
+writes a line in your chat as `cynth » text`. only you see it. to talk in the match's chat, use
+[`game.say`](/api/game#say). `colour` is a packed [colour](/api/colour). returns `false` for empty text, or when too
+many lines go out at once.
 
-Post a notification to cynth's own notification panel, where its features post
-theirs. It shows in or out of a match, from the next frame drawn.
+```lua
+cynth.chat("hello", colour.hex("#c084fc"))
+```
 
-<ParamField path="text" type="string" required>
-  The plain part, shown first. Up to **120 bytes**.
-</ParamField>
+## notify
 
-<ParamField path="accent" type="string">
-  A second part, shown after it in the menu's accent colour. cynth puts the
-  space between the two parts, so don't end `text` with one. Up to
-  **120 bytes**.
-</ParamField>
+```lua
+cynth.notify(text [, accent])
+```
 
-<ResponseField name="returns" type="boolean">
-  `true` if posted. `false` when both parts are empty, or the rate limit
-  (4 at once + 1/s) is spent.
-</ResponseField>
+posts a notification to cynth's own notification panel, the one its features use. `accent` is shown after `text` in
+the menu's accent colour. cynth puts the space between them, so don't end `text` with one.
 
-- Control characters become spaces, broken UTF-8 becomes `?`, and each part is
-  cut at a character boundary.
-- It works from any listener: one posted on the game's thread waits for the
-  next frame.
+it shows from the next frame, in or out of a match, and works from any listener. control characters become spaces,
+broken utf-8 becomes `?`, and long text is cut. returns `false` when both parts are empty, or when too many are
+waiting.
 
 ```lua
 cynth.notify("loaded", cynth.name)
 ```
 
-### `cynth.set_name(text)`
-
-Change your name in the match through cynth's own name changer. It's made at
-the next frame you're in a match, and **everyone sees it**.
-
-<ParamField path="text" type="string" required>
-  The new name. Control characters, broken UTF-8, `"`, `;` and `\` are taken
-  out, so nothing in it can end the console command it goes into or start
-  another. It's cut at **64 bytes**.
-</ParamField>
-
-<ResponseField name="returns" type="boolean">
-  `true` if queued. `false` when nothing is left of the name after cleaning,
-  or the rate limit (2 at once + 1/s) is spent.
-</ResponseField>
-
-- Your Steam name comes back when the script that set the name last is
-  unloaded (at the next frame you're in a match). Unloading cynth itself asks
-  for it too, but it's only made if the game gets to that frame before cynth's
-  hooks are gone, so it may not come back.
-- While cynth's clantag feature is on, it sets your name itself.
-
-### `cynth.reset_name()`
-
-Your Steam name back, the same way. Returns `true` if queued, `false` when
-Steam gave no name or the rate limit is spent. It shares `cynth.set_name`'s
-rate limit.
+## set_name
 
 ```lua
-local group = menu.tab("Scripts"):group("Name")
-local box   = group:textbox("Name (Enter sets it)", "", 32)
+cynth.set_name(text)
+```
+
+changes your name in the match through cynth's name changer, at the next frame you're in a match. everyone sees it.
+quotes, semicolons, backslashes and control characters are taken out, and a long name is cut. returns `true` when
+the change is queued.
+
+your steam name comes back when the script that set the name last unloads. unloading cynth asks for it too, but it
+only comes back if the game reaches a frame before cynth's hooks are gone. cynth's clantag feature sets your name
+itself while it's on.
+
+## reset_name
+
+```lua
+cynth.reset_name()
+```
+
+asks for your steam name back, the same way `set_name` changes it. returns `false` when steam gave no name.
+
+```lua
+local group = menu.tab("scripts"):group("name")
+local box = group:textbox("name (enter sets it)", "", 32)
 
 box:on_submit(function(text)
     cynth.set_name(text)
 end)
 
-group:button("Back to my name", function()
+group:button("back to my name", function()
     cynth.reset_name()
 end)
 ```
 
-### `cynth.panorama(code, where?)`
-
-Run JavaScript in the game's own UI (Panorama), through cynth's own Panorama
-runner, at the game's next frame.
-
-<ParamField path="code" type="string" required>
-  The JavaScript. Up to **32 KB**, with no zero bytes in it.
-</ParamField>
-
-<ParamField path="where" type='"menu" | "hud" | "popups"' default="menu">
-  The panel whose context it runs in: the main menu's (there in and out of a
-  match), the HUD's (in a match), or the popups'.
-</ParamField>
-
-<ResponseField name="returns" type="boolean">
-  `true` if queued, `false` if the rate limit (8 at once + 4/s) is spent.
-  Nothing comes back from the JavaScript, and the game prints its errors in
-  its own console.
-</ResponseField>
-
-<Warning>
-  **Off until you allow it** in **Settings → Lua → Actions → Allow panorama
-  scripts**. Until then the call raises an error. It's kept on your computer,
-  not in configs, so a config someone hands you can't turn it on. The
-  JavaScript runs on the game's own thread: a loop that never ends **freezes
-  the game**, and the game's UI can reach far past cynth's sandbox.
-</Warning>
+## panorama
 
 ```lua
--- Accept a found match with a key: the event cynth's own
--- auto accept dispatches.
-local accept = "$.DispatchEvent('MatchAssistedAccept');"
-
-cynth.on("frame", function()
-    if keys.pressed("f6") then
-        -- raises an error while panorama scripts aren't allowed
-        if not pcall(cynth.panorama, accept) then
-            cynth.notify("panorama", "is off: Settings > Lua")
-        end
-    end
-end)
+cynth.panorama(code [, where])
 ```
 
-### `cynth.clipboard(text?)`
+runs javascript in the game's own ui, panorama, at the game's next frame. `where` picks the panel it runs in:
+`"menu"` (the main menu, in and out of a match, and the default), `"hud"` (in a match) or `"popups"`. nothing comes
+back from the javascript, and the game prints its errors in its console.
 
-Read or write the system clipboard.
+it needs allow panorama scripts turned on in settings > lua > actions, and raises an error until then. the javascript
+runs on the game's thread, so a loop that never ends freezes the game.
 
-<ParamField path="text" type="string">
-  Text to put on the clipboard, up to **64 KB**. It's cut at the first zero
-  byte, if it has one. Leave it out to read the clipboard.
-</ParamField>
+## clipboard
 
-<ResponseField name="returns" type="string | nil | boolean">
-  Reading: the clipboard's text, or `nil` when it holds no text (or more than
-  64 KB). Writing: `true` if the text was put on the clipboard.
-</ResponseField>
+```lua
+cynth.clipboard([text])
+```
+
+with `text`, puts it on the clipboard and returns `true`. without it, returns the clipboard's text, or `nil` when it
+holds no text.
 
 ```lua
 local me = game.me()
+
 if me then
     local x, y, z = me:origin()
+
     if x then
         cynth.clipboard(("setpos %.2f %.2f %.2f"):format(x, y, z))
     end
 end
 ```
 
-## Listener userdata
+## listener
 
 `cynth.on` returns a `cynth.listener`.
 
-| Member | Description |
+| member | what it does |
 | --- | --- |
-| `listener:cancel()` | Unsubscribe. Safe to call twice. |
-| `tostring(listener)` | `"cynth listener (<event>)"` or `"cynth listener (<event>, cancelled)"` |
+| `listener:cancel()` | stops listening. calling it twice is fine |
+| `tostring(listener)` | `"cynth listener (<event>)"`, or `"cynth listener (<event>, cancelled)"` |

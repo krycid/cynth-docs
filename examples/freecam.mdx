@@ -1,38 +1,41 @@
 ---
-title: "Freecam"
-description: "Fly the camera away from your player with WASD and the mouse, your own angles locked until it ends."
+title: "freecam"
+description: "fly the camera away from your player with wasd and the mouse, your own angles locked until it ends."
 ---
 
-A key turns it on and off. WASD and the mouse fly the camera, Space and Ctrl go up and down, and Shift goes faster. Your player stands still meanwhile: no moving, jumping, ducking or shooting. With **Lock my angles** on, its pitch and yaw stay where they were when the freecam began, and you come back looking the same way when it ends.
+a key turns it on and off. wasd and the mouse fly the camera, space and ctrl go up and down, and shift goes faster. your
+player stands still meanwhile: no moving, jumping, ducking or shooting. with lock my angles on, its pitch and yaw stay
+where they were when the freecam began, and you come back looking the same way when it ends.
 
-**It uses:** [`game.set_camera`](/api/game#game-set_camera-x-y-z-pitch-yaw), [`game.move_camera`](/api/game#game-move_camera-vx-vy-vz), [`game.hold_view`](/api/game#game-hold_view-on), [`game.camera`](/api/game#game-camera), [`group:hotkey`](/api/menu#grouphotkey-label-key-mode), [`cmd:release`](/api/game#command-userdata-cynth-command).
+it uses [`game.set_camera`](/api/game#set_camera), [`game.move_camera`](/api/game#move_camera),
+[`game.hold_view`](/api/game#hold_view), [`game.camera`](/api/game#camera), [`group:hotkey`](/api/menu#grouphotkey) and
+[`cmd:release`](/api/game#tick-commands).
 
-Save it as `C:\cynth\lua\freecam.lua` and load it from **Settings → Lua**. Its controls go in the **Scripts** tab.
+save it as `c:\cynth\lua\freecam.lua` and load it from settings > lua. its controls go in the scripts tab.
 
 ```lua freecam.lua
 -- freecam.lua
--- Fly the camera away from your player. Its key turns it on and
--- off; WASD and the mouse fly it, Space and Ctrl go up and down,
--- Shift goes faster. Your player stands still meanwhile: no
--- moving, jumping, ducking or shooting - and with "Lock my angles"
--- its pitch and yaw stay where they were when the freecam began,
--- until it ends.
+-- fly the camera away from your player. its key turns it on and
+-- off. wasd and the mouse fly it, space and ctrl go up and down,
+-- shift goes faster. your player stands still meanwhile: no moving,
+-- jumping, ducking or shooting. with "lock my angles" its pitch and
+-- yaw stay where they were when the freecam began, until it ends.
 --
--- The script only says which way and how fast (game.move_camera):
+-- the script only says which way and how fast (game.move_camera).
 -- cynth moves the camera on at every view the game draws, by the
 -- game's own frame time, so it glides in step with the picture.
--- With your view held (game.hold_view), the mouse turns the camera
+-- with your view held (game.hold_view), the mouse turns the camera
 -- and cynth keeps putting your own view back.
 
-local group = menu.tab("Scripts"):group("Freecam")
+local group = menu.tab("scripts"):group("freecam")
 
-local bind = group:hotkey({ "Freecam", id = "fc_key" }, nil, "toggle")
+local bind = group:hotkey({ "freecam", id = "fc_key" }, nil, "toggle")
 local speed = group:slider(
-    { "Speed", id = "fc_speed" }, 50, 2000, 500, 0, " u/s")
+    { "speed", id = "fc_speed" }, 50, 2000, 500, 0, " u/s")
 local boost = group:slider(
-    { "Shift speeds up", id = "fc_boost" }, 1, 8, 3, 1, "x")
+    { "shift speeds up", id = "fc_boost" }, 1, 8, 3, 1, "x")
 local lock = group:toggle(
-    { "Lock my angles", id = "fc_aim" }, true)
+    { "lock my angles", id = "fc_aim" }, true)
 
 local flying = false
 local holding = nil -- whether your view is held, as last asked
@@ -124,7 +127,7 @@ cynth.on("frame", function()
 end)
 
 -- your player while the camera flies: no moving, no jumping or
--- ducking (Space and Ctrl fly the camera), no shooting - and its
+-- ducking (space and ctrl fly the camera), no shooting, and its
 -- angles sent as they were when it began
 cynth.on("tick", function(cmd)
     if not flying then
@@ -147,10 +150,17 @@ cynth.on("tick", function(cmd)
 end)
 ```
 
-## How it works
+## how it works
 
-- The **Freecam** row has no key at first: bind one on it.
-- Each frame the script only says which way and how fast, with `game.move_camera`. cynth moves the camera on at every view the game sets up, so it glides in step with the picture. Placing it with `game.set_camera` every frame would stutter: frame listeners run on cynth's own drawing thread, out of step with the game's views.
-- It starts at `game.camera()`, where the camera is drawn from at that moment (your eyes, or cynth's third person camera), so it doesn't jump. It flies the way the camera looks, which `game.camera()` also gives.
-- With **Lock my angles**, `game.hold_view(true)` keeps putting your own view back while the mouse turns the camera, and the `"tick"` listener sends the angles you had when it began. When it ends, `game.reset_camera()` lets your view go, still where it was.
-- Space and Ctrl fly the camera, and the `"tick"` listener releases jump and duck. cynth's bunny hop only acts on a command that has jump held, so it doesn't jump for you either. (Not E and Q: by the game's default binds, Q is its last-weapon key and would switch weapons too.)
+- the freecam row has no key at first. bind one on it.
+- each frame the script only says which way and how fast, with `game.move_camera`. cynth moves the camera on at every
+  view the game sets up, so it glides in step with the picture. placing it with `game.set_camera` every frame would
+  stutter, since frame listeners run on cynth's drawing thread, out of step with the game's views.
+- it starts at `game.camera()`, where the camera is drawn from at that moment (your eyes, or cynth's third person
+  camera), so it doesn't jump. it flies the way the camera looks, which `game.camera()` also gives.
+- with lock my angles, `game.hold_view(true)` keeps putting your own view back while the mouse turns the camera, and the
+  `"tick"` listener sends the angles you had when it began. when it ends, `game.reset_camera()` lets your view go, still
+  where it was.
+- space and ctrl fly the camera, and the `"tick"` listener lets go of jump and duck. cynth's bunny hop only acts on a
+  command that has jump held, so it doesn't jump for you either. e and q aren't used because by the game's default binds
+  q is the last weapon key and would switch weapons too.

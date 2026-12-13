@@ -1,58 +1,94 @@
 ---
-title: "Introduction"
-description: "Welcome to the cynth Lua API — Lua 5.4 scripting embedded in the cheat."
+title: "getting started"
+description: "where scripts go, how to load them, and what every script can use."
 ---
 
-cynth embeds **Lua 5.4** and exposes a sandboxed scripting API. From a script
-you can draw your own ESP, hook game events, read live player state, add
-controls to the menu, play sounds, and store your own settings on disk — all
-without rebuilding the cheat.
+cynth runs lua 5.4 scripts. put a `.lua` file in `c:\cynth\lua\` and load it from the menu.
 
-## Highlights
+## folders
 
-<CardGroup cols={2}>
-  <Card title="Draw" icon="paintbrush">
-    Full 2D canvas: text, shapes, gradients, glows, shadows, a background blur, fonts, images, and shapes in the 3D world.
-  </Card>
-  <Card title="Hook events" icon="bolt">
-    `frame`, `tick`, `unload`, one for each move cynth's movement features pull off (`edgebug`, `wallsurf`, ..., with where and how fast), and every CS2 game event by name.
-  </Card>
-  <Card title="Read game state" icon="eye">
-    Players and their hitboxes, your weapon and movement, the bomb, grenades, the scoreboard, traces, simulated shots, console variables.
-  </Card>
-  <Card title="Steer movement" icon="person-running">
-    Timed subtick presses, mouse and button control, movement prediction, and setting your view.
-  </Card>
-  <Card title="Extend the menu" icon="sliders">
-    Your own tabs, groups and controls: sections, lists, colour swatches with cynth's animated colours, and rows that show on a condition.
-  </Card>
-  <Card title="Work with cynth" icon="gear">
-    Read and set cynth's own settings, see its binds, add to its ESP, post its notifications.
-  </Card>
-  <Card title="Persist data" icon="database">
-    A per-script key-value store, plus a folder of files with JSON helpers.
-  </Card>
-  <Card title="Rebrand the menu" icon="wand-magic-sparkles">
-    Ship a full `menu.design` and repaint every control.
-  </Card>
-</CardGroup>
+| path | what goes there |
+| --- | --- |
+| `c:\cynth\lua\` | your scripts |
+| `c:\cynth\lua\lib\` | modules you load with [`require`](/api/require) |
+| `c:\cynth\lua\data\` | values saved with [`store`](/api/store), and each script's [`files`](/api/files) folder |
 
-## Next steps
+cynth makes these folders the first time it loads.
 
-<CardGroup cols={2}>
-  <Card title="Install a script" icon="folder" href="/guides/getting-started">
-    Where scripts live and how to load one from the menu.
-  </Card>
-  <Card title="Your first script" icon="play" href="/guides/your-first-script">
-    A short walkthrough: draw something, hook an event, read the local player.
-  </Card>
-  <Card title="Examples" icon="flask" href="/examples/damage-indicator">
-    Whole scripts to copy: a damage indicator, a movement HUD, hitbox ESP, a watermark, a move log, a freecam.
-  </Card>
-  <Card title="API reference" icon="book" href="/api/overview">
-    Every namespace, function, and callback.
-  </Card>
-  <Card title="Sandbox & limits" icon="shield" href="/guides/sandbox">
-    What's removed from stdlib, what's capped, and why.
-  </Card>
-</CardGroup>
+## loading a script
+
+open the menu and go to settings > lua. the list shows every `.lua` file in `c:\cynth\lua\`.
+
+- double-click a script to load it. double-click it again to unload it.
+- reload script picks up your changes after you edit the file.
+- open folder opens `c:\cynth\lua\` and refreshes the list.
+
+save scripts as plain utf-8 text.
+
+## output
+
+`print(...)` and `warn(...)` write to the game's console. errors go there too, with a trace. the console opens with
+`` ` `` once it's turned on in the game's settings.
+
+## a first script
+
+save this as `c:\cynth\lua\hello.lua` and load it.
+
+```lua hello.lua
+local tab = menu.tab("scripts")
+local group = tab:group("hello")
+local on = group:toggle("show hello", true)
+local hue = group:colour("colour", colour(192, 132, 252, 255))
+
+-- every frame, while the toggle is on
+cynth.on("frame", function()
+    if not on.value then return end
+
+    local me = game.me()
+    if not me or not me.alive then return end
+
+    local w, h = canvas.size()
+    canvas.text(w * 0.5, h * 0.5, "hello, " .. me.name, hue.value, {
+        align = "centre", size = 18, shadow = true,
+    })
+end)
+
+-- a line in your own chat when you get a kill
+game.on("player_death", function(e)
+    local attacker = e:player("attacker")
+    local victim = e:player("userid")
+
+    if attacker and attacker.me and victim then
+        cynth.chat("you killed " .. victim.name)
+    end
+end)
+```
+
+- `menu.tab` and `tab:group` add a tab and a group to the menu. scripts that use the same names share them.
+- `cynth.on("frame", fn)` runs every frame. drawing only works in a frame listener.
+- `game.on(name, fn)` listens to a game event. the common ones are on [game events](/api/events).
+
+## globals
+
+| name | what it does |
+| --- | --- |
+| `print(...)`, `warn(...)` | write to the game's console |
+| `load(text)` | compile lua source text |
+| `require(name)` | load a module from `c:\cynth\lua\lib\`, see [require](/api/require) |
+| `vec(x, y, z)` | make a vector, see [maths](/api/maths) |
+
+## objects
+
+| object | comes from |
+| --- | --- |
+| `cynth.listener`, `cynth.game_listener` | `cynth.on` and `game.on` |
+| `cynth.tab`, `cynth.group`, `cynth.element` | `menu.tab`, `tab:group` and the group's controls |
+| `cynth.player` | `game.me`, `game.players`, and a trace's or a shot's `player` |
+| `cynth.command` | a `tick` listener's argument |
+| `cynth.event` | a `game.on` listener's argument |
+| `cynth.font`, `cynth.picture` | `canvas.font`, `canvas.picture` and `canvas.pixels` |
+| `cynth.vec` | `vec`, `maths.forward` and vector maths |
+| `cynth.menu_part` | a `menu.design` part's argument |
+
+`cynth.command`, `cynth.event` and `cynth.menu_part` only work inside the callback that got them. don't keep them
+for later. the others can be kept between calls.

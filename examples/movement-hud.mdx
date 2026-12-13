@@ -1,28 +1,31 @@
 ---
-title: "Movement HUD"
-description: "Speed, the speed a hit leaves you and stamina as bars on a blurred panel, with a notification for each move."
+title: "movement hud"
+description: "speed, the speed a hit leaves you and stamina as bars on a blurred panel, with a notification for each move."
 ---
 
-A blurred panel, centred, at the height its **Height** slider sets, with your speed against the game's max speed for you, the share of your speed a hit leaves you, and your stamina. Your best speed is kept between sessions, and every move cynth's movement features pull off posts a notification with the speed you had.
+a blurred panel, centred, at the height its height slider sets. it shows your speed against the game's top speed for
+you, the share of your speed a hit leaves you, and your stamina. your best speed is kept between sessions, and every
+move cynth's movement features pull off posts a notification with the speed you had.
 
-**It uses:** [`game.movement`](/api/game#game-movement), [`cynth.on("edgebug") and the other moves`](/api/cynth#moves), [`cynth.notify`](/api/cynth#cynth-notify-text-accent), [`canvas.gradient`](/api/canvas#canvas-gradient-x-y-w-h-from-to-direction-rounding-corners), [`canvas.glow_line`](/api/canvas#canvas-glow_line-x1-y1-x2-y2-colour-size-width), [`store`](/api/store).
+it uses [`game.movement`](/api/game#movement), [the move events](/api/cynth#moves), [`cynth.notify`](/api/cynth#notify),
+[`canvas.gradient`](/api/canvas#gradient), [`canvas.glow_line`](/api/canvas#glow_line) and [`store`](/api/store).
 
-Save it as `C:\cynth\lua\movement_hud.lua` and load it from **Settings → Lua**. Its controls go in the **Examples** tab.
+save it as `c:\cynth\lua\movement_hud.lua` and load it from settings > lua. its controls go in the examples tab.
 
 ```lua movement_hud.lua
 -- movement_hud.lua
--- Your speed, the speed a hit leaves you and your stamina as bars
+-- your speed, the speed a hit leaves you and your stamina as bars
 -- on a blurred panel, your best speed kept between sessions, and a
--- notification for every move cynth's movement features pull off.
+-- notification for every move cynth's movement features pull off
 
-local group = menu.tab("Examples"):group("Movement HUD")
+local group = menu.tab("examples"):group("movement hud")
 
-local enabled = group:toggle({ "Movement HUD", id = "hud_on" }, true)
+local enabled = group:toggle({ "movement hud", id = "hud_on" }, true)
 local accent = enabled:swatch(colour(181, 150, 235), "rotate")
 local notify_moves = group:toggle(
-    { "Notify moves", id = "hud_moves" }, true)
+    { "notify moves", id = "hud_moves" }, true)
 local height = group:slider(
-    { "Height", id = "hud_y" }, 0, 100, 70, 0, " %")
+    { "height", id = "hud_y" }, 0, 100, 70, 0, " %")
 
 local white = colour(235, 235, 240)
 local dim = colour(150, 150, 160)
@@ -114,7 +117,7 @@ cynth.on("frame", function()
         ("best %.0f   moves %d"):format(best, moves), dim,
         { size = 12, align = "right" })
 
-    -- speed against the game's max speed for you now
+    -- speed against the game's top speed for you now
     if m.max_speed and m.max_speed > 0 then
         local label = ("of %.0f max"):format(m.max_speed)
         bar(x + 12, y + 40, inner, label, speed / m.max_speed,
@@ -139,9 +142,13 @@ cynth.on("frame", function()
 end)
 ```
 
-## How it works
+## how it works
 
-- The accent swatch starts in the picker's **Rotate** mode, so the line turns round the colour wheel. Pick **Static** in its picker to stop it; the choice is saved with the config.
-- Every move is an event of its own, so the script listens to each by name with the same function. A move's `speed` and position are as the command cynth counted it in began. They're `nil` when cynth couldn't tell, which is why the notification falls back to no accent text.
-- `sv_staminamax` is read once under `pcall`. `game.convar` raises an error for a variable whose kind cynth can't tell, and returns `nil` when the game has no such variable: either way the stamina bar is left out.
-- Every field of `game.movement()` can be `nil` on a build of the game that lacks it, so each bar checks its own.
+- the accent swatch starts in the picker's rotate mode, so the line turns round the colour wheel. pick static in its
+  picker to stop it. the choice is saved with the config.
+- every move is an event of its own, so the script listens to each one by name with the same function. a move's `speed`
+  and position are from the start of the command cynth counted it in. they're `nil` when cynth couldn't tell, which is
+  why the notification can come without its accent text.
+- `sv_staminamax` is read once, inside `pcall`. `game.convar` raises an error for a variable whose kind cynth can't
+  tell, and returns `nil` when the game has no such variable. either way the stamina bar is left out.
+- any field of `game.movement()` can be `nil` on a version of the game that lacks it, so each bar checks its own.

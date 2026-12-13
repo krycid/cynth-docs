@@ -1,115 +1,15 @@
 ---
-title: "vec & maths"
-description: "Vectors, and the sums scripts do with the game's points and angles."
+title: "vec and maths"
+description: "vectors, and sums with the game's points and angles."
 ---
 
-**Available anywhere.** `vec` makes 3D vectors and `maths` holds helpers for
-the game's angles.
+`vec` makes 3d vectors and `maths` has helpers for the game's angles.
 
-Angles are the game's own: **pitch** is positive looking **down**, and
-**yaw** turns **left** (counter-clockwise seen from above), starting along
-+x. Every number must be finite: `inf` and `nan` are refused with an error.
-
-## `vec`
-
-### `vec(x, y, z)`
-
-<ParamField path="x, y, z" type="number">
-  All three, or none for `vec(0, 0, 0)`.
-</ParamField>
-
-<ResponseField name="returns" type="cynth.vec" />
-
-A function that returns three numbers fills all three:
-`vec(player:origin())`. Note that `origin()` returns `nil` for a player who
-has gone, which `vec` refuses.
-
-### Fields
-
-`v.x`, `v.y`, `v.z` can be read and written.
-
-### Operators
-
-| Expression | Result |
-| --- | --- |
-| `v + w`, `v - w` | Sum or difference. |
-| `-v` | The opposite direction. |
-| `v * 2`, `2 * v` | Each part scaled. |
-| `v * w` | Each part multiplied by the other's matching part. |
-| `v / 2` | Each part divided. Dividing by 0 is an error. |
-| `v == w` | `true` when all three parts are equal. |
-| `tostring(v)` | `"vec(1, 2, 3)"` |
-
-### Methods
-
-| Method | Returns |
-| --- | --- |
-| `v:length()` | Length. |
-| `v:length2d()` | Length ignoring `z`. |
-| `v:distance(w)` | Distance between the two points. |
-| `v:dot(w)` | Dot product. |
-| `v:cross(w)` | Cross product, as a new vector. |
-| `v:normalised()` | Same direction, length 1. A zero vector comes back as it is. |
-| `v:lerp(w, t)` | The point `t` of the way from `v` to `w` (0 is `v`, 1 is `w`). |
-| `v:angles()` | `pitch, yaw` of a view looking along `v`. |
-| `v:unpack()` | `x, y, z`. |
-| `v:copy()` | A new vector with the same parts. |
-
-Operators and methods that make a vector always return a new one. A result
-with a part too large to be finite is an error.
-
-## `maths`
-
-### `maths.clamp(value, low, high)`
-
-`value` held between `low` and `high`. `low` above `high` is an error.
-
-### `maths.lerp(a, b, t)`
-
-`a + (b - a) * t`.
-
-### `maths.round(value, places?)`
-
-<ParamField path="places" type="integer" default="0">
-  0–12 decimal places.
-</ParamField>
-
-<ResponseField name="returns" type="integer | number">
-  With no places, an integer (when it fits one).
-</ResponseField>
-
-### `maths.angle(a)`
-
-An angle in degrees brought into the game's range, −180 to 180.
-
-### `maths.turn(from, to)`
-
-The shortest turn from one angle to another, −180 to 180. Positive turns left.
-
-### `maths.forward(pitch, yaw)`
-
-<ResponseField name="returns" type="cynth.vec">
-  The direction a view with those angles looks in, length 1.
-</ResponseField>
-
-### `maths.angles(from, to)`
-
-<ParamField path="from, to" type="cynth.vec" required />
-
-<ResponseField name="returns" type="pitch, yaw: number">
-  The view that looks from one point at the other.
-</ResponseField>
-
-### `maths.fov(pitch, yaw, pitch2, yaw2)`
-
-<ResponseField name="returns" type="number">
-  The angle between two views, in degrees (0–180).
-</ResponseField>
-
-## Example
+angles are the game's own. pitch is positive looking down, and yaw turns left (counter-clockwise seen from above),
+starting along +x. every number has to be finite: `inf` and `nan` raise an error.
 
 ```lua
--- How far off your crosshair the nearest enemy's head is.
+-- how far off your crosshair the nearest enemy's head is
 cynth.on("frame", function()
     local me = game.me()
     local pitch, yaw = game.view()
@@ -124,6 +24,7 @@ cynth.on("frame", function()
     for _, p in ipairs(game.players()) do
         if p.enemy then
             local x, y, z = p:bone(7)   -- 7 is the head
+
             if x then
                 local head_pitch, head_yaw = maths.angles(eyes, vec(x, y, z))
                 local off = maths.fov(pitch, yaw, head_pitch, head_yaw)
@@ -133,7 +34,108 @@ cynth.on("frame", function()
     end
 
     if best then
-        canvas.text(20, 20, ("%.1f°"):format(best), 0xFFFFFFFF)
+        canvas.text(20, 20, ("%.1f°"):format(best), 0xffffffff)
     end
 end)
 ```
+
+## vec
+
+```lua
+vec([x, y, z])
+```
+
+makes a vector from all three parts, or `vec(0, 0, 0)` with none. a function that returns three numbers fills all
+three: `vec(player:origin())`. `origin()` returns `nil` for a player who has gone, and `vec` refuses that.
+
+`v.x`, `v.y` and `v.z` can be read and written.
+
+| expression | result |
+| --- | --- |
+| `v + w`, `v - w` | the sum or difference |
+| `-v` | the opposite direction |
+| `v * 2`, `2 * v` | each part scaled |
+| `v * w` | each part times the other's matching part |
+| `v / 2` | each part divided. dividing by 0 raises an error |
+| `v == w` | `true` when all three parts are equal |
+| `tostring(v)` | `"vec(1, 2, 3)"` |
+
+| method | returns |
+| --- | --- |
+| `v:length()` | its length |
+| `v:length2d()` | its length without `z` |
+| `v:distance(w)` | the distance between the two points |
+| `v:dot(w)` | the dot product |
+| `v:cross(w)` | the cross product, as a new vector |
+| `v:normalised()` | the same direction with length 1. a zero vector comes back as it is |
+| `v:lerp(w, t)` | the point `t` of the way from `v` to `w`, 0 at `v` and 1 at `w` |
+| `v:angles()` | the `pitch, yaw` of a view looking along `v` |
+| `v:unpack()` | `x, y, z` |
+| `v:copy()` | a new vector with the same parts |
+
+anything that makes a vector returns a new one. a result with a part too big to be finite raises an error.
+
+## clamp
+
+```lua
+maths.clamp(value, low, high)
+```
+
+`value` held between `low` and `high`. a `low` above `high` raises an error.
+
+## lerp
+
+```lua
+maths.lerp(a, b, t)
+```
+
+returns `a + (b - a) * t`.
+
+## round
+
+```lua
+maths.round(value [, places])
+```
+
+rounds to `places` decimal places, 0 to 12 and 0 by default. with no places it returns an integer when the value fits
+one.
+
+## angle
+
+```lua
+maths.angle(a)
+```
+
+an angle in degrees brought into the game's range, -180 to 180.
+
+## turn
+
+```lua
+maths.turn(from, to)
+```
+
+the shortest turn from one angle to another, -180 to 180. a positive turn is to the left.
+
+## forward
+
+```lua
+maths.forward(pitch, yaw)
+```
+
+returns the direction a view with those angles looks in, as a vector of length 1.
+
+## angles
+
+```lua
+maths.angles(from, to)
+```
+
+returns the `pitch, yaw` of a view that looks from one point (a vector) at the other.
+
+## fov
+
+```lua
+maths.fov(pitch, yaw, pitch2, yaw2)
+```
+
+returns the angle between two views, in degrees from 0 to 180.

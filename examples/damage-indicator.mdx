@@ -1,26 +1,29 @@
 ---
-title: "Damage indicator"
-description: "What your weapon would do through walls to the player at your crosshair, on a blurred plate."
+title: "damage indicator"
+description: "what your weapon would do through walls to the player at your crosshair, on a blurred plate."
 ---
 
-Every tick, a bullet of your weapon is simulated along your view with the game's own bullet simulation, the one cynth's autowall runs, and the damage it would do the first player it reaches is written under your crosshair. It turns red when the shot would kill, and with **Only when it kills** on, only a shot that would kill is shown.
+every tick, a bullet of your weapon is simulated along your view with the game's own bullet simulation, the one cynth's
+autowall runs. the damage it would do to the first player it reaches is written under your crosshair. it turns red when
+the shot would kill, and with only when it kills on, only a shot that would kill is shown.
 
-**It uses:** [`game.bullet`](/api/game#game-bullet-x1-y1-z1-x2-y2-z2), [`maths.forward`](/api/maths#maths-forward-pitch-yaw), [`canvas.blur`](/api/canvas#canvas-blur-x-y-w-h-rounding-strength-corners), [`element:swatch`](/api/menu#elementswatch-colour-mode), [`label ids`](/api/menu#labels-and-ids).
+it uses [`game.bullet`](/api/game#bullet), [`maths.forward`](/api/maths#forward), [`canvas.blur`](/api/canvas#blur),
+[`element:swatch`](/api/menu#elementswatch) and [label ids](/api/menu#labels-and-ids).
 
-Save it as `C:\cynth\lua\damage_indicator.lua` and load it from **Settings → Lua**. Its controls go in the **Examples** tab.
+save it as `c:\cynth\lua\damage_indicator.lua` and load it from settings > lua. its controls go in the examples tab.
 
 ```lua damage_indicator.lua
 -- damage_indicator.lua
--- What your weapon would do to the first player a bullet along
--- your view reaches - through walls - under your crosshair.
+-- what your weapon would do to the first player a bullet along
+-- your view reaches, through walls, under your crosshair
 
-local group = menu.tab("Examples"):group("Damage indicator")
+local group = menu.tab("examples"):group("damage indicator")
 
 local enabled = group:toggle(
-    { "Damage at crosshair", id = "dmg_on" }, true)
+    { "damage at crosshair", id = "dmg_on" }, true)
 local tint = enabled:swatch(colour(181, 150, 235))
 local only_lethal = group:toggle(
-    { "Only when it kills", id = "dmg_lethal" }, false)
+    { "only when it kills", id = "dmg_lethal" }, false)
 
 -- what the last tick found: { damage, name, part, lethal }
 local shown = nil
@@ -91,10 +94,12 @@ cynth.on("frame", function()
 end)
 ```
 
-## How it works
+## how it works
 
-- `game.bullet` runs on the game's thread, so it's called from the `"tick"` listener and the frame only draws what the last tick found (the `shown` upvalue).
-- It traces along the command's own `pitch` and `yaw`: the view this tick's shot would use.
-- `game.bullet` returns `nil` while you hold nothing that fires bullets (a knife, a grenade), and `shot.player` is only ever a player cynth lists, so `shot.player.health` is always there to read.
-- It's one bullet: a shotgun's shot is several.
-- The damage can have a fraction, and Lua 5.4's `%d` raises an error for one, so it goes through `math.floor` first.
+- `game.bullet` runs on the game's thread, so it's called from the `"tick"` listener, and the frame only draws what the
+  last tick found (`shown`).
+- it traces along the command's own `pitch` and `yaw`, the view this tick's shot would use.
+- `game.bullet` returns `nil` while you hold nothing that fires bullets (a knife, a grenade). `shot.player` is only ever
+  a player cynth lists, so `shot.player.health` is always there to read.
+- it's one bullet, and a shotgun's shot is several.
+- the damage can have a fraction, and lua 5.4's `%d` raises an error for one, so it goes through `math.floor` first.

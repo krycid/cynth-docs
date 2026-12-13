@@ -1,12 +1,12 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
-  "name": "cynth Lua API",
-  "description": "Script cynth with Lua 5.4 — API reference and guides.",
+  "name": "cynth",
+  "description": "lua scripting for cynth.",
   "colors": {
-    "primary": "#B596EB",
-    "light": "#D4C0F3",
-    "dark": "#8F82C5"
+    "primary": "#b596eb",
+    "light": "#d4c0f3",
+    "dark": "#8f82c5"
   },
   "appearance": {
     "default": "dark",
@@ -26,70 +26,41 @@
   },
   "favicon": "/favicon.svg",
   "navigation": {
-    "tabs": [
+    "groups": [
       {
-        "tab": "Guides",
-        "groups": [
-          {
-            "group": "Get started",
-            "pages": [
-              "introduction",
-              "guides/getting-started",
-              "guides/your-first-script"
-            ]
-          },
-          {
-            "group": "Examples",
-            "pages": [
-              "examples/damage-indicator",
-              "examples/movement-hud",
-              "examples/hitbox-esp",
-              "examples/watermark",
-              "examples/move-log",
-              "examples/freecam"
-            ]
-          },
-          {
-            "group": "Reference",
-            "pages": [
-              "guides/sandbox"
-            ]
-          }
+        "group": "getting started",
+        "pages": [
+          "introduction"
         ]
       },
       {
-        "tab": "API reference",
-        "groups": [
-          {
-            "group": "Overview",
-            "pages": [
-              "api/overview"
-            ]
-          },
-          {
-            "group": "Namespaces",
-            "pages": [
-              "api/cynth",
-              "api/colour",
-              "api/canvas",
-              "api/menu",
-              "api/game",
-              "api/keys",
-              "api/settings",
-              "api/store",
-              "api/files",
-              "api/json",
-              "api/maths",
-              "api/web",
-              "api/require"
-            ]
-          },
-          {
-            "group": "Game events",
-            "pages": [
-              "api/events"
-            ]
-          }
+        "group": "api",
+        "pages": [
+          "api/cynth",
+          "api/colour",
+          "api/canvas",
+          "api/menu",
+          "api/game",
+          "api/events",
+          "api/keys",
+          "api/settings",
+          "api/store",
+          "api/files",
+          "api/json",
+          "api/maths",
+          "api/web",
+          "api/require"
+        ]
+      },
+      {
+        "group": "examples",
+        "pages": [
+          "examples/damage-indicator",
+          "examples/movement-hud",
+          "examples/hitbox-esp",
+          "examples/watermark",
+          "examples/move-log",
+          "examples/freecam"
         ]
       }
     ]
@@ -97,7 +68,7 @@
   "navbar": {
     "links": [
       {
-        "label": "Panel",
+        "label": "panel",
         "href": "https://cynth.lol"
       }
     ]
@@ -106,5 +77,23 @@
     "socials": {
       "website": "https://cynth.lol"
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/guides/getting-started",
+      "destination": "/introduction"
+    },
+    {
+      "source": "/guides/your-first-script",
+      "destination": "/introduction"
+    },
+    {
+      "source": "/guides/sandbox",
+      "destination": "/introduction"
+    },
+    {
+      "source": "/api/overview",
+      "destination": "/introduction"
+    }
+  ]
 }

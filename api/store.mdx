@@ -1,75 +1,63 @@
 ---
 title: "store"
-description: "Per-script on-disk key-value storage."
+description: "saved values for each script."
 ---
 
-**Available anywhere, writes are debounced.** Each script gets its own file at
-`C:\cynth\lua\data\<script>.dat`. `store.set` returns immediately — the actual
-disk write happens ~1 s after the last change, so calling `set` every frame
-is cheap.
+each script gets its own store, saved to `c:\cynth\lua\data\<script>.dat`. `store.set` returns right away and the file
+is written about a second after the last change, so setting values every frame is fine.
 
-<Note>
-  Values are deep-copied in and out — a table you `set` is frozen at that
-  moment, and a table you `get` is yours to mutate without touching the store.
-</Note>
-
-## Functions
-
-### `store.get(key, default?)`
-
-<ParamField path="key" type="string" required>
-  Up to 128 bytes.
-</ParamField>
-
-<ParamField path="default" type="any">
-  Returned if `key` isn't set.
-</ParamField>
-
-<ResponseField name="returns" type="any">
-  A **deep copy** of the stored value, or `default` (which defaults to `nil`).
-</ResponseField>
-
-### `store.set(key, value)`
-
-Store `value` under `key`. A deep copy is stored — later mutations to the
-original table don't persist. `value = nil` deletes the key.
-
-### `store.keys()`
-
-<ResponseField name="returns" type="{string,...}">
-  Sorted key list.
-</ResponseField>
-
-### `store.clear()`
-
-Drop every key.
-
-## Value rules
-
-- Allowed types: `boolean`, `number`, `string`, and `table` of these.
-- Table keys: `boolean`, `number`, or `string`.
-- Nesting up to **16** deep.
-- Total per-script size up to **1 MB**.
-- No cycles.
-- Functions, userdata, threads, and metatables are refused.
-
-## Example
+values are copied in and out. a table you `set` is saved as it was at that moment, and a table you `get` is yours to
+change without touching the store.
 
 ```lua
-local tab   = menu.tab("Scripts")
-local g     = tab:group("Persistent toggle")
-local on    = g:toggle("Enabled", store.get("enabled", false))
-local count = g:slider("Count", 0, 100, store.get("count", 0))
+local group = menu.tab("scripts"):group("saved toggle")
+local on = group:toggle("enabled", store.get("enabled", false))
+local count = group:slider("count", 0, 100, store.get("count", 0))
 
 cynth.on("frame", function()
-    -- Writes are cheap; the actual file write is debounced ~1 s.
     store.set("enabled", on.value)
-    store.set("count",   count.value)
+    store.set("count", count.value)
 end)
 ```
 
-## File at rest
+## get
 
-If the file on disk is corrupted at load time, cynth moves it aside as
-`<script>.dat.bad` and starts with an empty store — your script sees no
-previous data on the next load.
+```lua
+store.get(key [, default])
+```
+
+returns a copy of the value saved under `key`, or `default` when there's none (`nil` when it's left out).
+
+## set
+
+```lua
+store.set(key, value)
+```
+
+saves a copy of `value` under `key`. later changes to the table you passed aren't saved. setting `nil` removes the key.
+
+## keys
+
+```lua
+store.keys()
+```
+
+returns every key, sorted.
+
+## clear
+
+```lua
+store.clear()
+```
+
+removes every key.
+
+## values
+
+- a value is a boolean, a number, a string, or a table of these.
+- a table's keys are booleans, numbers or strings.
+- a table can't contain itself.
+- functions, userdata, threads and metatables are refused.
+
+if the file is damaged when the script loads, cynth moves it aside as `<script>.dat.bad` and starts an empty store, so
+the script finds no saved values that time.

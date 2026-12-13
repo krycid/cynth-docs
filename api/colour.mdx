@@ -1,116 +1,88 @@
 ---
 title: "colour"
-description: "Build and transform packed 0xRRGGBBAA colours."
+description: "make and change packed colours."
 ---
 
-**Available anywhere.** Colours in cynth are packed into a single integer:
-`0xRRGGBBAA`. `colour` is both a function (call it to pack channels) and a
-namespace of helpers.
+a colour in cynth is one integer, packed as `0xrrggbbaa`. everything that takes a colour wants this integer: the
+canvas, `menu.accent()`, control defaults and design palettes.
 
-Every API that accepts a colour wants this packed integer — `canvas.*`,
-`menu.accent()`, control defaults, design palette entries.
+`colour` is a function that packs one, and a table of helpers.
 
-<Tip>
-  Both `colour` and `color` are accepted everywhere this page mentions a
-  colour argument — the API itself uses the British spelling consistently.
-</Tip>
+## colour
 
-## Call signature
+```lua
+colour(r, g, b [, a])
+```
 
-### `colour(r, g, b, a?)`
-
-<ParamField path="r, g, b" type="integer" required>
-  0–255.
-</ParamField>
-
-<ParamField path="a" type="integer" default="255">
-  0–255 alpha.
-</ParamField>
-
-<ResponseField name="returns" type="integer">
-  `0xRRGGBBAA`.
-</ResponseField>
+packs the channels into one colour. each is 0 to 255. `a` is 255 when left out.
 
 ```lua
 local purple = colour(192, 132, 252)       -- opaque
-local faded  = colour(192, 132, 252, 128)  -- 50%
+local faded = colour(192, 132, 252, 128)   -- half see-through
 ```
 
-## Functions
-
-### `colour.hex(text)`
-
-Parse a hex string. Accepts `"#rrggbb"`, `"rrggbb"`, `"#rrggbbaa"`,
-`"rrggbbaa"`.
+## hex
 
 ```lua
-colour.hex("#C084FC")    -- 0xC084FCFF
-colour.hex("c084fccc")   -- 0xC084FCCC
+colour.hex(text)
 ```
 
-### `colour.hsv(h, s, v, a?)`
-
-<ParamField path="h" type="number" required>
-  Hue in **degrees**. Wraps around (`-30` == `330`).
-</ParamField>
-
-<ParamField path="s" type="number" required>
-  Saturation 0–1.
-</ParamField>
-
-<ParamField path="v" type="number" required>
-  Value 0–1.
-</ParamField>
-
-<ParamField path="a" type="integer" default="255">
-  Alpha 0–255.
-</ParamField>
+reads a hex colour: `"#rrggbb"`, `"rrggbb"`, `"#rrggbbaa"` or `"rrggbbaa"`. any case works.
 
 ```lua
--- A slow rainbow:
+colour.hex("#c084fc")    -- 0xc084fcff
+colour.hex("c084fccc")   -- 0xc084fccc
+```
+
+## hsv
+
+```lua
+colour.hsv(h, s, v [, a])
+```
+
+makes a colour from hue, saturation and value. `h` is in degrees and wraps around, so `-30` is `330`. `s` and `v` go
+from 0 to 1. `a` is 0 to 255, 255 when left out.
+
+```lua
+-- a slow rainbow
 cynth.on("frame", function()
     local hue = (cynth.time() * 60) % 360
-    local c = colour.hsv(hue, 0.7, 1)
-    canvas.text(10, 10, "rainbow", c)
+    canvas.text(10, 10, "rainbow", colour.hsv(hue, 0.7, 1))
 end)
 ```
 
-### `colour.parts(c)`
-
-<ParamField path="c" type="integer" required>
-  Packed colour.
-</ParamField>
-
-<ResponseField name="returns" type="r, g, b, a: integer">
-  Four integers 0–255.
-</ResponseField>
+## parts
 
 ```lua
-local r, g, b, a = colour.parts(0xC084FCFF)
+colour.parts(c)
 ```
 
-### `colour.alpha(c, a)`
-
-Return `c` with alpha replaced by `a`.
-
-<ParamField path="c" type="integer" required />
-<ParamField path="a" type="number" required>
-  0–255. Non-integer values are clamped and rounded.
-</ParamField>
+returns the four channels of `c` as `r, g, b, a`, each 0 to 255.
 
 ```lua
-local dim = colour.alpha(colour.hex("#C084FC"), 80)
+local r, g, b, a = colour.parts(0xc084fcff)
 ```
 
-### `colour.mix(a, b, t)`
-
-Linear blend per channel.
-
-<ParamField path="a, b" type="integer" required />
-<ParamField path="t" type="number" required>
-  0–1. 0 returns `a`, 1 returns `b`.
-</ParamField>
+## alpha
 
 ```lua
-local mid = colour.mix(colour.hex("#000000"), colour.hex("#C084FC"), 0.5)
+colour.alpha(c, a)
+```
+
+returns `c` with its alpha set to `a`, 0 to 255. a value outside that is clamped, and a fraction is rounded.
+
+```lua
+local dim = colour.alpha(colour.hex("#c084fc"), 80)
+```
+
+## mix
+
+```lua
+colour.mix(a, b, t)
+```
+
+blends `a` into `b`, channel by channel. `t` goes from 0 (`a`) to 1 (`b`).
+
+```lua
+local mid = colour.mix(colour.hex("#000000"), colour.hex("#c084fc"), 0.5)
 ```

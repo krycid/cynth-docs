@@ -1,120 +1,163 @@
 ---
 title: "game"
-description: "Players and hitboxes, your weapon and movement, the bomb, grenades, the scoreboard, traces, simulated shots, the camera, chat lines and console commands, console variables, user commands, and game events."
+description: "players, your weapon and movement, the bomb, grenades, traces, shots, the camera, chat, commands, console variables and game events."
 ---
 
-**Snapshots refresh each frame.** All `player` fields reflect the start of
-the current frame. A player who dropped out of your snapshot reads
-`valid = false` with everything else `nil`. Re-fetch (`game.me()`,
-`game.players()`) each frame rather than holding references across rounds.
+player fields are read at the start of each frame. a player who dropped out of the list reads `valid = false` with
+everything else `nil`, so get players again each frame (`game.me()`, `game.players()`) instead of keeping them across
+rounds.
 
-The bomb, grenades, dropped weapons and the scoreboard are only read while a
-script asks for them, so the first call can come back empty (`nil` for the
-bomb). After that they hold what was read for the last frame.
+the bomb, grenades, dropped weapons and the scoreboard are only read while a script asks for them. the first call can
+come back empty (`nil` for the bomb). after that they hold what was read for the last frame.
 
-See the [common events reference](/api/events) for a catalogue of frequently
-used CS2 engine events and their payload fields.
+## match
 
-## Functions
-
-### `game.in_match()`
-
-<ResponseField name="returns" type="boolean">
-  `true` if you're currently in a round.
-</ResponseField>
-
-### `game.map()`
-
-<ResponseField name="returns" type="string">
-  Current map, e.g. `"de_mirage"`. Empty string outside a match.
-</ResponseField>
-
-### `game.time()`
-
-<ResponseField name="returns" type="number | nil">
-  Server time in seconds.
-</ResponseField>
-
-### `game.tick()`
-
-<ResponseField name="returns" type="integer | nil">
-  Current server tick.
-</ResponseField>
-
-### `game.to_screen(x, y, z)`
-
-<ResponseField name="returns" type="x, y: number | nil">
-  Screen position, or `nil` if the world point is behind the camera.
-</ResponseField>
-
-### `game.me()`
-
-<ResponseField name="returns" type="cynth.player | nil">
-  Your local player, or `nil` if you don't have one yet.
-</ResponseField>
-
-### `game.players()`
-
-<ResponseField name="returns" type="{cynth.player,...}">
-  Every other **alive** player. A fresh table each call.
-</ResponseField>
+### in_match
 
 ```lua
--- Nearest enemy's distance.
+game.in_match()
+```
+
+`true` while you're in a round.
+
+### map
+
+```lua
+game.map()
+```
+
+the map's name, like `"de_mirage"`. an empty string outside a match.
+
+### time
+
+```lua
+game.time()
+```
+
+the server's time in seconds, or `nil`.
+
+### tick
+
+```lua
+game.tick()
+```
+
+the server's current tick, or `nil`.
+
+### to_screen
+
+```lua
+game.to_screen(x, y, z)
+```
+
+returns the screen position of a point in the world, or `nil` when it's behind the camera.
+
+## player lists
+
+### me
+
+```lua
+game.me()
+```
+
+your own [player](#player-objects), or `nil` before you have one.
+
+### players
+
+```lua
+game.players()
+```
+
+every other living player, as a new list each call.
+
+```lua
+-- the nearest enemy
 local nearest
+
 for _, p in ipairs(game.players()) do
     if p.enemy and (not nearest or p.distance < nearest.distance) then
         nearest = p
     end
 end
+
 if nearest then
     print(("%s is %.1f m away"):format(nearest.name, nearest.distance))
 end
 ```
 
-### `game.spectators()`
-
-<ResponseField name="returns" type="{spectator,...}">
-  People currently watching, each as a plain table.
-</ResponseField>
-
-**Spectator table fields**
-
-| Key | Type | |
-| --- | --- | --- |
-| `name` | string | |
-| `target` | string \| nil | Who they're watching, if anyone. |
-| `watching_me` | boolean | |
-| `team` | integer | |
-| `steam_id` | string \| nil | |
-
-### `game.view()`
-
-<ResponseField name="returns" type="pitch, yaw: number | nil">
-  Where you're looking, in degrees, as of this frame. `nil` outside a match
-  or when it can't be read.
-</ResponseField>
-
-### `game.set_view(pitch, yaw)`
-
-Turn your view, with the game's own view setter (the way cynth's aimbot turns
-it). The camera moves, and the commands after it are built from the new view.
-
-<ParamField path="pitch, yaw" type="number" required>
-  Degrees. Pitch is held to −89..89 and yaw is wrapped.
-</ParamField>
-
-<ResponseField name="returns" type="boolean">
-  `true` if set, `false` when there's no view to set yet.
-</ResponseField>
-
-- Only inside `"tick"`, [move](/api/cynth#moves) and `game.on` listeners, on the game's
-  thread. Anywhere else it raises an error.
-- The command a `"tick"` listener is handed was built before the call, so it
-  keeps its own angles. Set `cmd.pitch` and `cmd.yaw` to turn that one too.
+### spectators
 
 ```lua
--- Turn round once each time the key goes down: noticed in the frame, made in the next tick.
+game.spectators()
+```
+
+everyone watching right now, each as a table:
+
+| key | type | notes |
+| --- | --- | --- |
+| `name` | string | |
+| `target` | string or nil | who they're watching |
+| `watching_me` | boolean | |
+| `team` | integer | |
+| `steam_id` | string or nil | |
+
+### scoreboard
+
+```lua
+game.scoreboard()
+```
+
+everyone connected, the dead and you included, as a new list each call:
+
+| key | type | notes |
+| --- | --- | --- |
+| `name` | string | |
+| `team` | integer | |
+| `alive` | boolean | |
+| `me` | boolean | |
+| `bot` | boolean | |
+| `steam_id` | string or nil | `nil` for bots |
+| `ping` | integer | |
+| `kills`, `deaths`, `assists`, `score`, `mvps`, `money` | integer or nil | each is `nil` when this version of the game doesn't give cynth that value |
+
+```lua
+-- who has the most kills
+local best
+
+for _, row in ipairs(game.scoreboard()) do
+    if row.kills and (not best or row.kills > best.kills) then
+        best = row
+    end
+end
+```
+
+## your view
+
+### view
+
+```lua
+game.view()
+```
+
+returns where you're looking as `pitch, yaw` in degrees, as of this frame. `nil` outside a match or when it can't be
+read.
+
+### set_view
+
+```lua
+game.set_view(pitch, yaw)
+```
+
+turns your view with the game's own view setter, the way cynth's aimbot turns it. the camera moves, and the commands
+after it are built from the new view. pitch is held to -89 to 89 and yaw is wrapped. returns `false` when there's no
+view to set yet.
+
+it only works inside `"tick"`, [move](/api/cynth#moves) and `game.on` listeners, on the game's thread, and raises an
+error anywhere else. the command a `"tick"` listener gets was built before the call and keeps its own angles. set
+`cmd.pitch` and `cmd.yaw` to turn that one too.
+
+```lua
+-- turn round each time the key goes down: seen in a frame, done in the next tick
 local turn = false
 
 cynth.on("frame", function()
@@ -131,352 +174,344 @@ cynth.on("tick", function(cmd)
 end)
 ```
 
-### `game.bomb()`
+## world
 
-<ResponseField name="returns" type="table | nil">
-  The bomb while it's planted or being planted, `nil` otherwise.
-</ResponseField>
-
-| Key | Type | Notes |
-| --- | --- | --- |
-| `planted` | boolean | Ticking on a site. |
-| `planting` | boolean | Being planted right now. |
-| `plant_left` | number | Seconds until the plant finishes. |
-
-Once it's planted, also:
-
-| Key | Type | Notes |
-| --- | --- | --- |
-| `x`, `y`, `z` | number | Where it is. |
-| `site` | string | `"A"` or `"B"`. |
-| `time_left` | number | Seconds until it explodes. |
-| `timer_length` | number | The whole timer, in seconds. |
-| `defusing` | boolean | Someone is defusing it. |
-| `defuse_left` | number | Seconds until the defuse finishes. |
-| `defuse_length` | number | The whole defuse, in seconds. |
-| `damage` | integer \| nil | The damage it would do to you where you stand. `nil` when not worked out. |
-| `lethal` | boolean | That damage would kill you. |
-
-### `game.grenades()`
-
-<ResponseField name="returns" type="{grenade,...}">
-  Every grenade in the air or still at work. A fresh table each call.
-</ResponseField>
-
-| Key | Type | Notes |
-| --- | --- | --- |
-| `kind` | string | `"he"`, `"flash"`, `"smoke"`, `"molotov"`, `"decoy"` or `"fire"` (a burning area). |
-| `x`, `y`, `z` | number | Position. |
-| `vx`, `vy`, `vz` | number | Velocity. |
-| `thrower` | string \| nil | The thrower's name, when known. |
-| `team` | integer | The thrower's team. |
-| `mine` | boolean | You threw it. |
-| `effect` | boolean | It went off and is still there: a smoke that has bloomed, a fire that's burning. |
-
-### `game.weapons()`
-
-<ResponseField name="returns" type="{weapon,...}">
-  Every weapon lying on the ground: `{ name, x, y, z }`. `name` is the
-  game's own name without `weapon_`, e.g. `"ak47"` or `"c4"`.
-</ResponseField>
-
-### `game.scoreboard()`
-
-<ResponseField name="returns" type="{row,...}">
-  Everyone connected — including the dead and you. A fresh table each call.
-</ResponseField>
-
-| Key | Type | Notes |
-| --- | --- | --- |
-| `name` | string | |
-| `team` | integer | |
-| `alive` | boolean | |
-| `me` | boolean | |
-| `bot` | boolean | |
-| `steam_id` | string \| nil | `nil` for bots. |
-| `ping` | integer | |
-| `kills`, `deaths`, `assists`, `score`, `mvps`, `money` | integer \| nil | Each is `nil` if this version of the game doesn't give cynth that value. |
+### bomb
 
 ```lua
--- Who has the most kills.
-local best
-for _, row in ipairs(game.scoreboard()) do
-    if row.kills and (not best or row.kills > best.kills) then
-        best = row
-    end
-end
+game.bomb()
 ```
 
-### `game.weapon()`
+the bomb while it's planted or being planted, `nil` otherwise:
 
-The weapon in your hands, read from the game when you ask. Works in any
-listener.
-
-<ResponseField name="returns" type="table | nil">
-  The weapon (below), or `nil` with nothing in your hands.
-</ResponseField>
-
-| Key | Type | Notes |
+| key | type | notes |
 | --- | --- | --- |
-| `name` | string | The game's name without `weapon_`, e.g. `"ak47"`. |
-| `type` | string | `"knife"`, `"pistol"`, `"smg"`, `"rifle"`, `"shotgun"`, `"sniper"`, `"machine gun"`, `"c4"`, `"taser"`, `"grenade"`, `"equipment"` or `"unknown"`. |
-| `type_id` | integer | The game's own number for the type. |
-| `ammo` | integer \| nil | Rounds in the magazine, as the game counts them. `nil` when the game counts below zero (no magazine). |
+| `planted` | boolean | ticking on a site |
+| `planting` | boolean | being planted right now |
+| `plant_left` | number | seconds until the plant finishes |
+
+once it's planted it also has:
+
+| key | type | notes |
+| --- | --- | --- |
+| `x`, `y`, `z` | number | where it is |
+| `site` | string | the site's letter, a or b, as a capital |
+| `time_left` | number | seconds until it explodes |
+| `timer_length` | number | the whole timer, in seconds |
+| `defusing` | boolean | someone is defusing it |
+| `defuse_left` | number | seconds until the defuse finishes |
+| `defuse_length` | number | the whole defuse, in seconds |
+| `damage` | integer or nil | the damage it would do to you where you stand. `nil` when it isn't worked out |
+| `lethal` | boolean | that damage would kill you |
+
+### grenades
+
+```lua
+game.grenades()
+```
+
+every grenade in the air or still going, as a new list each call:
+
+| key | type | notes |
+| --- | --- | --- |
+| `kind` | string | `"he"`, `"flash"`, `"smoke"`, `"molotov"`, `"decoy"` or `"fire"` (a burning area) |
+| `x`, `y`, `z` | number | position |
+| `vx`, `vy`, `vz` | number | velocity |
+| `thrower` | string or nil | the thrower's name, when known |
+| `team` | integer | the thrower's team |
+| `mine` | boolean | you threw it |
+| `effect` | boolean | it went off and is still there: a smoke that has bloomed, a fire that's burning |
+
+### weapons
+
+```lua
+game.weapons()
+```
+
+every weapon lying on the ground, each as `{ name, x, y, z }`. `name` is the game's name without `weapon_`, like
+`"ak47"` or `"c4"`.
+
+## your weapon and movement
+
+### weapon
+
+```lua
+game.weapon()
+```
+
+the weapon in your hands, read from the game when you ask, or `nil` with nothing in your hands. works in any listener.
+
+| key | type | notes |
+| --- | --- | --- |
+| `name` | string | the game's name without `weapon_`, like `"ak47"` |
+| `type` | string | `"knife"`, `"pistol"`, `"smg"`, `"rifle"`, `"shotgun"`, `"sniper"`, `"machine gun"`, `"c4"`, `"taser"`, `"grenade"`, `"equipment"` or `"unknown"` |
+| `type_id` | integer | the game's own number for the type |
+| `ammo` | integer or nil | rounds in the magazine, as the game counts them. `nil` when the game counts below zero (no magazine) |
 | `reloading` | boolean | |
-| `can_shoot` | boolean | A round in the magazine and the next shot's tick has come: cynth's trigger's own test, without its wait between shots. |
-| `next_shot` | number | Seconds until it can fire again, 0 for now. |
-| `punch_pitch`, `punch_yaw` | number | The aim punch (recoil) right now, in degrees. |
+| `can_shoot` | boolean | a round in the magazine and the next shot's tick has come. this is cynth's trigger's own test, without its wait between shots |
+| `next_shot` | number | seconds until it can fire again, 0 for now |
+| `punch_pitch`, `punch_yaw` | number | the aim punch (recoil) right now, in degrees |
 
-Its **weapon data** comes with it. Each is `nil` when this build of the game
-has no such field.
+its weapon data comes with it. each field is `nil` when this version of the game doesn't have it.
 
-| Key | Type | Notes |
+| key | type | notes |
 | --- | --- | --- |
-| `damage` | integer | A bullet's damage before range, hit group and armour. |
-| `range` | number | The farthest a bullet goes, in units. |
-| `range_modifier` | number | The share of damage kept for every 500 units travelled. |
-| `penetration` | number | Its power through surfaces. |
+| `damage` | integer | a bullet's damage before range, hit group and armour |
+| `range` | number | the farthest a bullet goes, in units |
+| `range_modifier` | number | the share of damage kept for every 500 units travelled |
+| `penetration` | number | its power through surfaces |
 | `headshot_multiplier` | number | |
 | `armour_ratio` | number | |
-| `bullets` | integer | Bullets per shot (a shotgun's pellets). |
-| `max_speed`, `max_speed_alt` | number | Your max speed holding it, in its first and second firing mode (scoped, for a sniper). |
+| `bullets` | integer | bullets per shot, a shotgun's pellets |
+| `max_speed`, `max_speed_alt` | number | your top speed holding it, in its first and second firing mode (scoped, for a sniper) |
 | `zoom_levels` | integer | |
-| `clip_size` | integer | The magazine's size. |
-| `cycle_time` | number | Seconds between shots. |
+| `clip_size` | integer | the magazine's size |
+| `cycle_time` | number | seconds between shots |
 | `full_auto` | boolean | |
-| `reserve_max` | integer | The most reserve ammo. |
+| `reserve_max` | integer | the most reserve ammo |
 | `price` | integer | |
-| `kill_award` | integer | Money for a kill with it. |
+| `kill_award` | integer | money for a kill with it |
 
-<Note>
-  cynth's own features already read the fields from `damage` to `clip_size`.
-  `cycle_time`, `full_auto`, `reserve_max`, `price` and `kill_award` are read by
-  the game's own field names, which nothing else in cynth uses.
-</Note>
+cynth's own features already read the fields from `damage` to `clip_size`. `cycle_time`, `full_auto`, `reserve_max`,
+`price` and `kill_award` are read by the game's own field names, and nothing else in cynth uses them.
 
 ```lua
 cynth.on("frame", function()
     local w = game.weapon()
+
     if w and w.cycle_time then
-        canvas.text(20, 200, ("%s: %.0f shots a minute"):format(w.name, 60 / w.cycle_time), 0xFFFFFFFF)
+        canvas.text(20, 200, ("%s: %.0f shots a minute"):format(w.name, 60 / w.cycle_time), 0xffffffff)
     end
 end)
 ```
 
-### `game.movement()`
+### movement
 
-Your movement, as the game holds it right now. Works in any listener.
+```lua
+game.movement()
+```
 
-<ResponseField name="returns" type="table | nil">
-  The fields below, or `nil` without a pawn. Each field is `nil` when this
-  build of the game has no such field.
-</ResponseField>
+your movement as the game holds it right now, or `nil` without a pawn. works in any listener. each field is `nil` when
+this version of the game doesn't have it.
 
-| Key | Type | Notes |
+| key | type | notes |
 | --- | --- | --- |
-| `move_type` | string | `"walk"`, `"ladder"`, `"noclip"`, `"observer"`, `"fly"`, `"fly_gravity"`, `"physics"`, `"push"`, `"custom"`, `"obsolete"`, `"none"` or `"unknown"`. |
-| `move_type_id` | integer | The game's own number for it. |
+| `move_type` | string | `"walk"`, `"ladder"`, `"noclip"`, `"observer"`, `"fly"`, `"fly_gravity"`, `"physics"`, `"push"`, `"custom"`, `"obsolete"`, `"none"` or `"unknown"` |
+| `move_type_id` | integer | the game's own number for it |
 | `on_ground` | boolean | |
 | `ducked`, `ducking` | boolean | |
-| `duck_amount` | number | 0–1. |
+| `duck_amount` | number | 0 to 1 |
 | `stamina` | number | |
 | `fall_speed` | number | |
-| `max_speed` | number | The game's max speed for you now. |
-| `friction` | number | The surface's friction. |
-| `base_vx`, `base_vy`, `base_vz` | number | What's pushing you: a conveyor, a push trigger. |
+| `max_speed` | number | the game's top speed for you now |
+| `friction` | number | the surface's friction |
+| `base_vx`, `base_vy`, `base_vz` | number | what's pushing you: a conveyor, a push trigger |
 | `tickbase` | integer | |
-| `slowdown` | number | The share of your speed a hit leaves you, 1 for none taken. |
+| `slowdown` | number | the share of your speed a hit leaves you, 1 when none was taken |
 | `walking`, `landing` | boolean | |
-| `water` | number | The game's own number for how deep in water you are. |
+| `water` | number | the game's own number for how deep in water you are |
 
-- These are the game's values as it holds them. They aren't moved on past the
-  commands not predicted yet, as a command's own `cmd:origin()` and
-  `cmd:velocity()` are.
-- cynth's movement code already reads the fields from `move_type` to
-  `tickbase`. `slowdown`, `walking`, `landing` and `water` are read by the
-  game's own field names alone, and how `water` is scaled isn't known.
+these are the game's values as it holds them. they aren't moved on past the commands not predicted yet, the way a
+command's `cmd:origin()` and `cmd:velocity()` are. cynth's movement code already reads the fields from `move_type` to
+`tickbase`. `slowdown`, `walking`, `landing` and `water` are read by the game's field names alone, and how `water` is
+scaled isn't known.
 
 ```lua
 cynth.on("frame", function()
     local m = game.movement()
+
     if m and m.slowdown and m.slowdown < 1 then
         canvas.text(20, 220, ("slowed: %.0f%% speed"):format(m.slowdown * 100), colour(235, 90, 90))
     end
 end)
 ```
 
-See the [movement HUD](/examples/movement-hud) for a whole script.
+the [movement hud](/examples/movement-hud) example is a whole script built on it.
 
-### `game.trace(x1, y1, z1, x2, y2, z2, kind?)`
+## traces
 
-Trace a line through the world. You are looked past.
+traces only work inside `"tick"`, [move](/api/cynth#moves) and `game.on` listeners, which run on the game's thread.
+anywhere else they raise an error. none of them check smoke.
 
-<ParamField path="kind" type='"visible" | "shot" | "world" | boolean' default="visible">
-  What it stops at: the collision mask one of cynth's own features traces
-  with. `true` is `"world"` and `false` is `"visible"`, as the old `world`
-  argument was.
-
-  | `kind` | Mask | Whose |
-  | --- | --- | --- |
-  | `"visible"` | `0x1C3003` | The one cynth's ESP and combat check a line of sight with. |
-  | `"shot"` | `0x1C300B` | The bullet mask cynth's wall-damage check hands the game's bullet. Here it's a plain line: it stops at the first thing, with no penetration (see [`game.bullet`](#game-bullet-x1-y1-z1-x2-y2-z2) for that). |
-  | `"world"` | `0x3001` | The world mask cynth's knife bot traces with, narrower than the other two. Whether a player stops it isn't verified. |
-</ParamField>
-
-<ResponseField name="returns" type="hit | nil">
-  The result (below), or `nil` when the game can't trace right now.
-</ResponseField>
-
-<Note>
-  None of these checks smoke. cynth has no smoke check of its own.
-</Note>
-
-### `game.trace_box(x1, y1, z1, x2, y2, z2, mins, maxs, kind?)`
-
-Sweep a box of your own size along the line.
-
-<ParamField path="mins, maxs" type="cynth.vec" required>
-  The box's corners around each point of the line. Each part within 1024,
-  `maxs` at least `mins` on every axis, and not both the same point (that's a
-  line: use `game.trace`).
-</ParamField>
-
-<ParamField path="kind" type='"visible" | "shot" | "world" | boolean' default="visible">
-  As `game.trace`'s.
-</ParamField>
-
-<ResponseField name="returns" type="hit | nil">
-  As `game.trace`'s, without `part`.
-</ResponseField>
-
-### `game.trace_hull(x1, y1, z1, x2, y2, z2)`
-
-Move your own collision box along the line, as the game's movement traces it.
-It finds what would stop you: the ground, a wall, a clip brush.
-
-<ResponseField name="returns" type="hit | nil" />
-
-**Hit table**
-
-| Key | Type | Notes |
-| --- | --- | --- |
-| `fraction` | number | How far along the line it got, 0–1. |
-| `x`, `y`, `z` | number | Where it stopped. |
-| `nx`, `ny`, `nz` | number | The surface's normal there. |
-| `hit` | boolean | It stopped before the end (`fraction < 1`). |
-| `solid` | boolean | It started inside something. |
-| `player` | `cynth.player` \| nil | The player it stopped at. Only a player cynth lists (the living, as of the last frame), so its fields can always be read right away. A pawn cynth doesn't list leaves this `nil`. |
-| `part` | string \| nil | `game.trace` only: the hitbox of that player the line meets first, within the line. One of the [hitbox parts](#hitboxes), `nil` when it meets none. |
-
-<Warning>
-  Traces only work inside `"tick"`, [move](/api/cynth#moves) and `game.on` listeners, which
-  run on the game's thread. Anywhere else they raise an error. **256** traces
-  per listener call, across all scripts.
-</Warning>
+### trace
 
 ```lua
--- Is there ground within 64 units under you?
+game.trace(x1, y1, z1, x2, y2, z2 [, kind])
+```
+
+traces a line through the world, looking past you. returns a [hit](#hits), or `nil` when the game can't trace right
+now. `kind` picks what it stops at, using the collision mask one of cynth's own features traces with:
+
+| kind | mask | whose |
+| --- | --- | --- |
+| `"visible"` | `0x1c3003` | the one cynth's esp and combat check a line of sight with. the default |
+| `"shot"` | `0x1c300b` | the bullet mask cynth's wall damage check hands the game's bullet. here it's a plain line that stops at the first thing, with no penetration. see [`game.bullet`](#bullet) for that |
+| `"world"` | `0x3001` | the world mask cynth's knife bot traces with, narrower than the other two. whether a player stops it isn't verified |
+
+`true` means `"world"` and `false` means `"visible"`, like the old `world` argument.
+
+### trace_box
+
+```lua
+game.trace_box(x1, y1, z1, x2, y2, z2, mins, maxs [, kind])
+```
+
+sweeps a box along the line. `mins` and `maxs` are [vectors](/api/maths), the box's corners around each point of the
+line. each part is within 1024, `maxs` is at least `mins` on every axis, and they can't be the same point (that's a
+line, use `game.trace`). `kind` works like `game.trace`'s. returns a [hit](#hits) without `part`.
+
+### trace_hull
+
+```lua
+game.trace_hull(x1, y1, z1, x2, y2, z2)
+```
+
+moves your own collision box along the line, the way the game's movement traces it, and finds what would stop you: the
+ground, a wall, a clip brush. returns a [hit](#hits).
+
+### hits
+
+| key | type | notes |
+| --- | --- | --- |
+| `fraction` | number | how far along the line it got, 0 to 1 |
+| `x`, `y`, `z` | number | where it stopped |
+| `nx`, `ny`, `nz` | number | the surface's normal there |
+| `hit` | boolean | it stopped before the end, `fraction < 1` |
+| `solid` | boolean | it started inside something |
+| `player` | `cynth.player` or nil | the player it stopped at. only a player cynth lists (the living, as of the last frame), so its fields can be read right away. a pawn cynth doesn't list leaves this `nil` |
+| `part` | string or nil | `game.trace` only: the [part](#hitbox-parts) of that player the line meets first. `nil` when it meets none |
+
+```lua
+-- is there ground within 64 units under you?
 cynth.on("tick", function(cmd)
     local x, y, z = cmd:origin()
     if not x then return end
+
     local hit = game.trace_hull(x, y, z, x, y, z - 64)
+
     if hit and hit.hit then
-        -- ground is hit.fraction * 64 units below
+        -- the ground is hit.fraction * 64 units below
     end
 end)
 ```
 
 ```lua
--- Which player, and which part of them, is at your crosshair?
+-- which player, and which part of them, is at your crosshair?
 cynth.on("tick", function(cmd)
     local me = game.me()
     local x, y, z
+
     if me then x, y, z = me:eyes() end
     if not x then return end
 
     local dir = maths.forward(cmd.pitch, cmd.yaw)
     local hit = game.trace(x, y, z, x + dir.x * 8192, y + dir.y * 8192, z + dir.z * 8192, "shot")
+
     if hit and hit.player then
         -- hit.player.name, hit.part ("head", "chest", ...)
     end
 end)
 ```
 
-### `game.convar(name, kind?)`
+## shots
 
-Read one of the game's console variables.
+### bullet
 
-<ParamField path="name" type="string" required>
-  Letters, digits, `_` and `.`, 1–63 characters.
-</ParamField>
+```lua
+game.bullet(x1, y1, z1, x2, y2, z2)
+```
 
-<ParamField path="kind" type='"toggle" | "whole" | "number"'>
-  How to read it. Only needed if cynth can't tell a variable's kind in this
-  version of the game, in which case reading without `kind` raises an error
-  that says so.
-</ParamField>
+fires a bullet of your weapon along the line, through the game's own bullet simulation (the one cynth's autowall runs):
+through whatever is in the way, with the four penetrations cynth's autowall asks it for. it only works inside `"tick"`,
+[move](/api/cynth#moves) and `game.on` listeners, on the game's thread.
 
-<ResponseField name="returns" type="boolean | integer | number | string | nil">
-  Its value. `nil` when the game has no such variable, or for a kind cynth
-  doesn't read (a colour, a vector).
-</ResponseField>
+returns `nil` when it can't be worked out: nothing in your hands that fires bullets (a pistol to a machine gun, or the
+taser), or the game's bullet wasn't found. otherwise:
 
-### `game.set_convar(name, value)`
+| key | type | notes |
+| --- | --- | --- |
+| `damage` | number | what it does to the first player it reaches, hit group and armour counted. 0 when it reaches nobody |
+| `player` | `cynth.player` or nil | that player, only one cynth lists |
+| `part` | string or nil | the [part](#hitbox-parts) it reaches on them |
 
-Write a console variable's value.
+it's one bullet, and a shotgun's shot is several. for what your weapon would do to one player, see
+[`player:damage`](#playerdamage).
 
-<ParamField path="value" type="boolean | number" required>
-  `true`/`false` for a toggle, a whole number for a whole-number variable,
-  any number for a number variable. A value outside the variable's type is
-  held to its limits.
-</ParamField>
+```lua
+-- what a shot at your crosshair would do right now
+cynth.on("tick", function(cmd)
+    local me = game.me()
+    local x, y, z
 
-<ResponseField name="returns" type="true" />
+    if me then x, y, z = me:eyes() end
+    if not x then return end
 
-- The value is written directly: the game isn't told and none of its change
-  callbacks run. Only your game's copy changes.
-- It's restored to what it was when the last script that changed it stops
-  (unloaded, or stopped by an error).
-- 64-bit whole numbers, text, colours and vectors can't be written. For a
-  text variable, run it as a command with [`game.command`](#game-command-text).
-- It raises an error when the game has no such variable, the value is the
-  wrong kind, or cynth can't tell kinds in this version of the game.
+    local dir = maths.forward(cmd.pitch, cmd.yaw)
+    local shot = game.bullet(x, y, z, x + dir.x * 8192, y + dir.y * 8192, z + dir.z * 8192)
 
-<Warning>
-  **64** variables changed at once, across all scripts.
-</Warning>
+    if shot and shot.player then
+        -- shot.damage to shot.player.name, in shot.part
+    end
+end)
+```
 
-### `game.convar_info(name)`
+the [damage indicator](/examples/damage-indicator) example is a whole script built on it.
 
-Everything the game keeps about a console variable, read where the game's own
-`help` command reads it.
+## console variables
 
-<ParamField path="name" type="string" required>
-  As for [`game.convar`](#game-convar-name-kind).
-</ParamField>
+### convar
 
-<ResponseField name="returns" type="table | nil">
-  `nil` when the game has no such variable, else the table below.
-</ResponseField>
+```lua
+game.convar(name [, kind])
+```
 
-| Key | Type | Notes |
+reads one of the game's console variables. `name` is letters, digits, `_` and `.`. returns its value, or `nil` when the
+game has no such variable or it's a kind cynth doesn't read (a colour, a vector).
+
+`kind` is `"toggle"`, `"whole"` or `"number"`, how to read it. it's only needed when cynth can't tell a variable's kind
+in this version of the game. reading without it then raises an error that says so.
+
+### set_convar
+
+```lua
+game.set_convar(name, value)
+```
+
+writes a console variable's value: `true` or `false` for a toggle, a whole number for a whole number variable, any
+number for a number variable. a value outside the variable's range is held to its limits. returns `true`.
+
+- the value is written straight in. the game isn't told and none of its change callbacks run. only your game's copy
+  changes.
+- it goes back to what it was when the last script that changed it stops (unloaded, or stopped by an error).
+- 64 bit whole numbers, text, colours and vectors can't be written. to set a text variable, run it as a command with
+  [`game.command`](#command).
+- it raises an error when the game has no such variable, the value is the wrong kind, or cynth can't tell kinds in this
+  version of the game.
+
+### convar_info
+
+```lua
+game.convar_info(name)
+```
+
+everything the game keeps about a console variable, read where the game's own `help` command reads it. `nil` when the
+game has no such variable. works in any listener.
+
+| key | type | notes |
 | --- | --- | --- |
 | `name` | string | |
-| `kind` | string \| nil | `"toggle"`, `"whole"`, `"number"` or `"text"`, as `game.convar` reads it. `nil` for a kind cynth doesn't read (a colour, a vector). |
-| `type` | integer \| nil | The game's own number for the variable's type. `nil` when cynth can't tell kinds in this version of the game. |
-| `value` | any \| nil | Its value now, as `game.convar` gives it. |
-| `default` | any \| nil | The value the game ships it with. |
-| `min`, `max` | any \| nil | Its bounds. `nil` where it has none. |
-| `help` | string | Its help text, up to 1024 bytes. Anything unprintable shows as `?`. |
-| `flags` | `{string,...}` | The names the game's `help` command gives its flags, one for each it has: `"game"`, `"client"`, `"archive"`, `"notify"`, `"singleplayer"`, `"cheat"`, `"replicated"`, `"server_can_execute"`, `"clientcmd_can_execute"`, `"userinfo"` and `"per_user"`. |
-| `flag_bits` | integer | All its flags as one number, the unnamed ones included. |
+| `kind` | string or nil | `"toggle"`, `"whole"`, `"number"` or `"text"`, as `game.convar` reads it. `nil` for a kind cynth doesn't read (a colour, a vector) |
+| `type` | integer or nil | the game's own number for the variable's type. `nil` when cynth can't tell kinds in this version of the game |
+| `value` | any or nil | its value now, as `game.convar` gives it |
+| `default` | any or nil | the value the game ships it with |
+| `min`, `max` | any or nil | its bounds, `nil` where it has none |
+| `help` | string | its help text. anything unprintable shows as `?` |
+| `flags` | list of strings | the names the game's `help` command gives its flags, one for each it has: `"game"`, `"client"`, `"archive"`, `"notify"`, `"singleplayer"`, `"cheat"`, `"replicated"`, `"server_can_execute"`, `"clientcmd_can_execute"`, `"userinfo"` and `"per_user"` |
+| `flag_bits` | integer | all its flags as one number, the unnamed ones included |
 
-- `default`, `min`, `max`, `help`, `flags` and `flag_bits` are only there once
-  cynth has checked where this version of the game keeps them: it compares
-  `sv_gravity`'s and `sv_maxspeed`'s defaults with the 800 and 320 the game
-  ships. If they don't match, the table has `name`, `kind`, `type` and `value`
-  alone, and the game's console says why, once.
-- It can be called from any listener.
+`default`, `min`, `max`, `help`, `flags` and `flag_bits` are only there once cynth has found where this version of the
+game keeps them. it checks by comparing `sv_gravity`'s and `sv_maxspeed`'s defaults with the 800 and 320 the game ships.
+when they don't match, the table has `name`, `kind`, `type` and `value` alone, and the console says why, once.
 
 ```lua
 local info = game.convar_info("sv_airaccelerate")
@@ -487,164 +522,139 @@ if info then
 end
 ```
 
-### `game.on(name, fn)`
+## chat and console
 
-Subscribe to any CS2 engine event by name.
-
-<ParamField path="name" type="string" required>
-  Letters, digits, `_` only. Up to 63 bytes. Examples: `"player_death"`,
-  `"player_hurt"`, `"bomb_planted"`, `"round_end"`.
-</ParamField>
-
-<ParamField path="fn" type="function" required>
-  `fn(event: cynth.event)`. 25 ms budget per call.
-</ParamField>
-
-<ResponseField name="returns" type="cynth.game_listener">
-  Handle with `:cancel()`.
-</ResponseField>
-
-<Warning>
-  **64** live listeners per `(script, event)`, **1024** added-ever, **64**
-  distinct event names globally across all scripts.
-</Warning>
-
-## Shots
-
-### `game.bullet(x1, y1, z1, x2, y2, z2)`
-
-Fire a bullet of your weapon along the line, by the game's own bullet
-simulation (the one cynth's autowall runs): through whatever is in the way,
-with the four penetrations cynth's autowall asks it for.
-
-<ResponseField name="returns" type="table | nil">
-  `nil` when it can't be worked out: nothing in your hands that fires bullets
-  (a pistol to a machine gun, or the taser), or the game's bullet not found.
-  Otherwise:
-
-  | Key | Type | Notes |
-  | --- | --- | --- |
-  | `damage` | number | What it does the first player it reaches, hit group and armour counted. 0 when it reaches nobody. |
-  | `player` | `cynth.player` \| nil | That player: only one cynth lists. |
-  | `part` | string \| nil | The [hitbox part](#hitboxes) it reaches on them. |
-</ResponseField>
-
-It's one bullet: a shotgun's shot is several. For what your weapon would do to
-one player, see [`player:damage(part)`](#playerdamage-part).
-
-<Warning>
-  Shots run only inside `"tick"`, [move](/api/cynth#moves) and `game.on` listeners, on the
-  game's thread. **16** shots per listener call, across all scripts
-  (`game.bullet` and `player:damage` together). They have a budget of their
-  own, so they never take from the aimbot's.
-</Warning>
+### say
 
 ```lua
--- What a shot at your crosshair would do right now.
-cynth.on("tick", function(cmd)
-    local me = game.me()
-    local x, y, z
-    if me then x, y, z = me:eyes() end
-    if not x then return end
+game.say(text [, team])
+```
 
-    local dir = maths.forward(cmd.pitch, cmd.yaw)
-    local shot = game.bullet(x, y, z, x + dir.x * 8192, y + dir.y * 8192, z + dir.z * 8192)
-    if shot and shot.player then
-        -- shot.damage to shot.player.name, in the shot.part
+says a line in the match's chat as you, like the game's own `say`, or `say_team` with `team` set to `true`. everyone it
+goes to sees it. it goes out at the game's next frame through the command function the game runs its own commands
+with. a line asked for in a match that has ended by then is dropped. works in any listener.
+
+the line goes into the game's command as text, so cynth changes what could break out of it: a `"` becomes `'`, a `;`
+becomes a full-width `；`, and a line break or other control character becomes a space. it's trimmed at both ends, and a
+long line is cut, never inside a character.
+
+returns `true` when the line is on its way. `false` outside a match, for an empty line, when cynth couldn't find the
+game's command function, or when too many lines and commands are already waiting.
+
+```lua
+-- a line in chat after each of your kills, not your own death
+game.on("player_death", function(e)
+    local attacker = e:player("attacker")
+    local victim = e:player("userid")
+
+    if attacker and attacker.me and not (victim and victim.me) then
+        game.say("nice one")
     end
 end)
 ```
 
-See the [damage indicator](/examples/damage-indicator) for a whole script.
-
-## Camera
-
-Draw the view from somewhere other than your eyes: the camera moves, your
-player stays where it is. cynth puts a script's camera in where the game sets
-up each view, after its own camera (third person, recoil removal), so the
-script's has the last word.
-
-- One script's camera is drawn at a time: the one set last. Only that script
-  can move it, hold your view or give it back.
-- It's given back when that script calls `game.reset_camera()` or is unloaded.
-- It's only drawn in a match. Outside one it's kept for when you're back.
-- All of these work in any listener.
-
-### `game.set_camera(x, y, z, pitch?, yaw?)`
-
-Draw the view from this point, from the next view the game sets up.
-
-<ParamField path="x, y, z" type="number" required>
-  The point. Each is held inside ±32768.
-</ParamField>
-
-<ParamField path="pitch, yaw" type="number">
-  The way the camera looks: pitch held to −89..89, yaw wrapped. Give both or
-  neither. Without them the camera looks the way you do, or, while your view
-  is held, the way the mouse has turned it.
-</ParamField>
-
-A velocity given with `game.move_camera` carries on from the new point.
-
-### `game.move_camera(vx, vy, vz)`
-
-Keep this script's camera moving: units a second on each axis, each held inside
-±65536. `0, 0, 0` stops it.
-
-<ResponseField name="returns" type="boolean">
-  `false` when this script's camera isn't the one drawn.
-</ResponseField>
-
-cynth moves the camera on at every view the game sets up, by the time since the
-last one (at most 0.1 s, so a stall isn't flown through). That keeps it gliding
-in step with what's drawn. Placing it with `game.set_camera` every frame from a
-`"frame"` listener can't: frame listeners run on cynth's own drawing thread, out
-of step with the game's views, so the camera stutters and trails.
-
-### `game.hold_view(on)`
-
-<ParamField path="on" type="boolean" required>
-  `true` holds your own view where it is now, `false` lets it go.
-</ParamField>
-
-<ResponseField name="returns" type="boolean">
-  `false` when this script's camera isn't the one drawn.
-</ResponseField>
-
-While your view is held, the mouse turns the camera instead. At each view cynth
-takes the turn the mouse gave your view, adds it to the camera's angles and puts
-your view back, with the game's own view setter (as the aimbot turns it). The
-camera starts out looking the way you do, unless `game.set_camera` gave it
-angles. Let go, and your view is where it was held and the camera looks with it
-again. `game.reset_camera()` and unloading let it go too.
-
-- A turn the game makes itself while your view is held (a respawn, for one)
-  turns the camera as well.
-- The game holds your view's pitch to −89..89. If the hold starts with you
-  looking almost straight up or down, the camera turns only a little at a time
-  toward that end.
-- Your commands are built from your view, so they carry the held angles, give
-  or take the mouse's turn since the last view. For exactly the held angles,
-  hold `cmd.pitch` and `cmd.yaw` in a `"tick"` listener as well, as the
-  [freecam](/examples/freecam) does.
-
-### `game.camera()`
-
-<ResponseField name="returns" type="x, y, z, pitch, yaw: number | nil">
-  Where the last view the game set up was drawn from, and the way it looked: a
-  script's camera when one is drawn, else the game's own (your eyes, or cynth's
-  third person camera). `nil` outside a match.
-</ResponseField>
-
-### `game.reset_camera()`
-
-<ResponseField name="returns" type="boolean">
-  `true` when this script's camera was the one drawn: it's given back, and your
-  view with it if it was held. `false` otherwise, and nothing changes.
-</ResponseField>
+### command
 
 ```lua
--- Hold mouse5 to see from 200 units above your eyes.
+game.command(text)
+```
+
+runs console commands from the game's next frame, through the game's own client command function, in a match or not.
+`text` is one command, or several on a line: the line is cut at each `;` outside quotes and at each line break, the way
+the console cuts one. they run in the order given, in the same queue as `game.say`'s lines.
+
+returns `true` when they're on their way. `false` for an empty line, when cynth couldn't find the game's command
+function, or when there isn't room for the whole line among the commands already waiting. then none of it runs.
+
+- a command that starts with `+` or `-` (holding a button, like `+jump`) raises an error, and so does a line with too
+  many commands or a command that's too long. nothing of a refused line runs.
+- any other command runs, `quit` and `disconnect` included.
+- to set a text variable, run it as a command: `game.command('name "value"')`.
+
+only chat lines, through `game.say`, have been tried in game so far.
+
+```lua
+game.command("cl_crosshairsize 2; cl_crosshairgap -1")
+```
+
+## script camera
+
+a script can draw the view from somewhere other than your eyes. the camera moves and your player stays where it is.
+cynth puts a script's camera in where the game sets up each view, after its own camera (third person, recoil removal),
+so the script's has the last word.
+
+- one script's camera is drawn at a time, the one set last. only that script can move it, hold your view or give it
+  back.
+- it's given back when that script calls `game.reset_camera()` or unloads.
+- it's only drawn in a match. outside one it's kept for when you're back.
+- all of these work in any listener.
+
+### set_camera
+
+```lua
+game.set_camera(x, y, z [, pitch, yaw])
+```
+
+draws the view from this point, from the next view the game sets up. `pitch` and `yaw` are the way the camera looks:
+pitch is held to -89 to 89 and yaw is wrapped. give both or neither. without them the camera looks the way you do, or,
+while your view is held, the way the mouse has turned it. a velocity given with `game.move_camera` carries on from the
+new point.
+
+### move_camera
+
+```lua
+game.move_camera(vx, vy, vz)
+```
+
+keeps the script's camera moving, in units a second on each axis. `0, 0, 0` stops it. returns `false` when the script's
+camera isn't the one drawn.
+
+cynth moves the camera on at every view the game sets up, by the time since the last one (at most 0.1 s, so a stall
+isn't flown through). that keeps it gliding in step with what's drawn. placing it with `game.set_camera` every frame
+from a `"frame"` listener can't do that: frame listeners run on cynth's drawing thread, out of step with the game's
+views, so the camera stutters and trails.
+
+### hold_view
+
+```lua
+game.hold_view(on)
+```
+
+`true` holds your own view where it is now, and `false` lets it go. returns `false` when the script's camera isn't the
+one drawn.
+
+while your view is held, the mouse turns the camera instead. at each view cynth takes the turn the mouse gave your view,
+adds it to the camera's angles and puts your view back, with the game's own view setter. the camera starts out looking
+the way you do, unless `game.set_camera` gave it angles. let go, and your view is where it was held and the camera looks
+with it again. `game.reset_camera()` and unloading let it go too.
+
+- a turn the game makes itself while your view is held, a respawn for one, turns the camera as well.
+- the game holds your view's pitch to -89 to 89. if the hold starts with you looking almost straight up or down, the
+  camera turns only a little at a time toward that end.
+- your commands are built from your view, so they carry the held angles, give or take the mouse's turn since the last
+  view. for exactly the held angles, hold `cmd.pitch` and `cmd.yaw` in a `"tick"` listener too, like the
+  [freecam](/examples/freecam) does.
+
+### camera
+
+```lua
+game.camera()
+```
+
+returns where the last view the game set up was drawn from and the way it looked, as `x, y, z, pitch, yaw`: a script's
+camera when one is drawn, or else the game's own (your eyes, or cynth's third person camera). `nil` outside a match.
+
+### reset_camera
+
+```lua
+game.reset_camera()
+```
+
+gives the camera back, and your view with it if it was held. returns `true` when the script's camera was the one drawn,
+`false` otherwise, and then nothing changes.
+
+```lua
+-- hold mouse5 to see from 200 units above your eyes
 local up = false
 
 cynth.on("frame", function()
@@ -664,36 +674,28 @@ cynth.on("frame", function()
 end)
 ```
 
-See the [freecam](/examples/freecam) for a whole script built on
-`game.move_camera` and `game.hold_view`.
+the [freecam](/examples/freecam) example is a whole script built on `game.move_camera` and `game.hold_view`.
 
-## Screen effects
+## screen effects
 
-### `game.healthshot_effect(seconds)`
-
-Ask for the game's healthshot screen effect, on your screen alone. At the
-game's next frame cynth sets your player's healthshot timer, as your game
-holds it, to run out `seconds` from then.
-
-<ParamField path="seconds" type="number" required>
-  How long, from **0** to **30**: outside that it's clamped. `0` ends it.
-</ParamField>
-
-<ResponseField name="returns" type="boolean">
-  `true` when asked. `false` outside a match or without you, and nothing is
-  asked.
-</ResponseField>
-
-- Only your game's copy of the timer changes. The server's isn't touched.
-- Several asks before the same frame: the last one counts.
-- It can be asked from any listener.
-
-<Warning>
-  Not yet verified in game: whether the game draws its effect from this timer.
-</Warning>
+### healthshot_effect
 
 ```lua
--- The effect for two seconds on every kill of yours.
+game.healthshot_effect(seconds)
+```
+
+asks for the game's healthshot screen effect, on your screen alone. at the game's next frame cynth sets your player's
+healthshot timer, as your game holds it, to run out `seconds` from then. `seconds` goes from 0 to 30, and 0 ends it.
+returns `false` outside a match or without you, and then nothing is asked.
+
+- only your game's copy of the timer changes. the server's isn't touched.
+- several asks before the same frame: the last one counts.
+- it works from any listener.
+
+whether the game draws its effect from this timer isn't verified in game yet.
+
+```lua
+-- the effect for two seconds on every kill of yours
 game.on("player_death", function(event)
     local attacker = event:player("attacker")
 
@@ -703,191 +705,129 @@ game.on("player_death", function(event)
 end)
 ```
 
-## Chat and console
+## events
 
-### `game.say(text, team?)`
-
-Say a line in the match's chat as you, as the game's own `say` does, or
-`say_team` for your team. Everyone it goes to sees it.
-
-<ParamField path="text" type="string" required>
-  The line. It goes into the game's command as text, so cynth changes what
-  could break out of it: a `"` becomes `'`, a `;` becomes a full-width `；`, and
-  a line break or any other control character becomes a space. It's trimmed at
-  both ends and cut at **255** bytes, never inside a character.
-</ParamField>
-
-<ParamField path="team" type="boolean" default="false">
-  `true` to say it to your team alone.
-</ParamField>
-
-<ResponseField name="returns" type="boolean">
-  `true` when it's on its way. `false` outside a match, for a line with
-  nothing in it, when cynth couldn't find the game's command function, or when
-  **256** commands and chat lines are already waiting.
-</ResponseField>
-
-- It goes out at the game's next frame, through the same command function the
-  game runs its own commands with. A line asked for in a match that has ended
-  by then is dropped.
-- There's no rate limit. The one cap is the **256** that can wait for the same
-  frame, across all scripts, and every frame sends them all.
-- It can be called from any listener.
+### on
 
 ```lua
--- A line in chat after each of your kills (not your own death).
-game.on("player_death", function(e)
-    local attacker = e:player("attacker")
-    local victim = e:player("userid")
-
-    if attacker and attacker.me and not (victim and victim.me) then
-        game.say("nice one")
-    end
-end)
+game.on(name, fn)
 ```
 
-### `game.command(text)`
+listens to a game event by name, like `"player_death"`, `"player_hurt"`, `"bomb_planted"` or `"round_end"`. `fn` gets
+an [event](#event-objects). returns a listener with `:cancel()`. the common events and their fields are on
+[game events](/api/events).
 
-Run console commands from the game's next frame, through the game's own client
-command function, in a match or not.
+## player objects
 
-<ParamField path="text" type="string" required>
-  One command, or several on a line: the line is cut at each `;` outside
-  quotes and at each line break, as the console cuts one. **32** commands per
-  line, **510** bytes per command.
-</ParamField>
+a `cynth.player`. two of the same player are equal with `==`. get players again after a round changes.
 
-<ResponseField name="returns" type="boolean">
-  `true` when they're on their way. `false` for a line with nothing in it, when
-  cynth couldn't find the game's command function, or when there isn't room
-  for the whole line among the **256** waiting (then none of it runs).
-</ResponseField>
-
-- A command that starts with `+` or `-` (holding a button, like `+jump`) is
-  refused with an error, and so is a line with too many commands or a command
-  that's too long. Nothing of a refused line runs.
-- They run in the order given, in the same queue as `game.say`'s lines.
-- There's no rate limit, and nothing else is refused: a script can run `quit`
-  or `disconnect` like any other command.
-- To set a text variable, run it as a command: `game.command('name "value"')`.
-
-<Warning>
-  Only chat lines (through `game.say`) have been tried in game so far.
-</Warning>
-
-```lua
-game.command("cl_crosshairsize 2; cl_crosshairgap -1")
-```
-
-## Player userdata (`cynth.player`)
-
-Supports `==` by identity. Stale after a round change — re-fetch each frame.
-
-### Fields (all read-only)
-
-| Field | Type | Notes |
+| field | type | notes |
 | --- | --- | --- |
-| `valid` | boolean | `false` for a player that dropped out of your snapshot. |
-| `me` | boolean | Is this you? |
+| `valid` | boolean | `false` for a player that dropped out of the list |
+| `me` | boolean | it's you |
 | `name` | string | |
-| `team` | integer | 2 = T, 3 = CT. |
+| `team` | integer | 2 is t, 3 is ct |
 | `health` | integer | |
 | `max_health` | integer | |
 | `alive` | boolean | |
 | `armour` | integer | |
 | `helmet` | boolean | |
-| `defuser` | boolean | Has a defuse kit. |
-| `weapon` | string | Current weapon short name. |
-| `ammo` | integer \| nil | Rounds in the magazine. |
-| `max_ammo` | integer \| nil | Magazine capacity. |
+| `defuser` | boolean | has a defuse kit |
+| `weapon` | string | the weapon's short name |
+| `ammo` | integer or nil | rounds in the magazine |
+| `max_ammo` | integer or nil | the magazine's size |
 | `money` | integer | |
-| `ping` | integer | ms. |
-| `distance` | number | metres from you (0 for yourself). |
+| `ping` | integer | in ms |
+| `distance` | number | metres from you, 0 for yourself |
 | `enemy` | boolean | |
 | `scoped` | boolean | |
 | `flashed` | boolean | |
 | `defusing` | boolean | |
-| `bomb` | boolean | Carrying the C4. |
-| `steam_id` | string \| nil | `nil` for bots. |
-| `on_ground` | boolean | **You only.** |
-| `speed` | number | **You only.** |
+| `bomb` | boolean | carrying the c4 |
+| `steam_id` | string or nil | `nil` for bots |
+| `on_ground` | boolean | you only |
+| `speed` | number | you only |
 
-### Methods
+every field is read-only.
 
-- `player:origin() -> x, y, z | nil`
-- `player:bone(i) -> x, y, z | nil` — `i` 0–31 (game bone index, see below).
-- `player:box() -> x1, y1, x2, y2 | nil` — screen AABB of the collision box (floored).
-- `player:velocity() -> x, y, z | nil` — **you only.**
-- `player:eyes() -> x, y, z | nil` — **you only.**
-- `player:hitboxes() -> {hitbox,...}` — see [Hitboxes](#hitboxes).
-- `player:hitbox(part) -> x, y, z, radius | nil` — see [Hitboxes](#hitboxes).
-- `player:damage(part) -> number | nil` — see [Hitboxes](#hitboxes).
-- `player:add_text(text, colour?, side?) -> boolean` — see [ESP additions](#esp-additions).
-- `player:add_bar(amount, colour?, side?) -> boolean` — see [ESP additions](#esp-additions).
+| method | returns |
+| --- | --- |
+| `player:origin()` | `x, y, z`, or `nil` |
+| `player:bone(i)` | `x, y, z` of a bone, or `nil`. `i` is 0 to 31, see [bones](#bones) |
+| `player:box()` | `x1, y1, x2, y2`, the collision box on screen, floored, or `nil` |
+| `player:velocity()` | `x, y, z`, or `nil`. you only |
+| `player:eyes()` | `x, y, z`, or `nil`. you only |
+| `player:hitboxes()` | see [below](#playerhitboxes) |
+| `player:hitbox(part)` | see [below](#playerhitbox) |
+| `player:damage(part)` | see [below](#playerdamage) |
+| `player:add_text(text [, colour [, side]])` | see [esp additions](#esp-additions) |
+| `player:add_bar(amount [, colour [, side]])` | see [esp additions](#esp-additions) |
 
-**Bones.** Every CS2 player model shares one skeleton. These are the numbers
-cynth's own ESP draws with:
+### bones
 
-| Bone | `i` | Bone | `i` |
+every cs2 player model shares one skeleton. these are the numbers cynth's own esp draws with:
+
+| bone | `i` | bone | `i` |
 | --- | --- | --- | --- |
-| Pelvis | 1 | Head | 7 |
-| Spine (bottom to top) | 2, 3, 4, 23 | Neck | 6 |
-| Left clavicle, shoulder, elbow, hand | 8, 9, 10, 11 | Right clavicle, shoulder, elbow, hand | 12, 13, 14, 15 |
-| Left hip, knee, foot | 17, 18, 19 | Right hip, knee, foot | 20, 21, 22 |
+| pelvis | 1 | head | 7 |
+| spine, bottom to top | 2, 3, 4, 23 | neck | 6 |
+| left clavicle, shoulder, elbow, hand | 8, 9, 10, 11 | right clavicle, shoulder, elbow, hand | 12, 13, 14, 15 |
+| left hip, knee, foot | 17, 18, 19 | right hip, knee, foot | 20, 21, 22 |
 
-### Hitboxes
+### hitbox parts
 
-A player's hitboxes, as cynth's combat reads them from the game: capsules, each
-the line between two points and a radius around it. Each belongs to a **part**:
-`"head"`, `"neck"`, `"chest"`, `"stomach"`, `"pelvis"`, `"arms"`, `"legs"` or
+a player's hitboxes are capsules, each the line between two points with a radius round it, as cynth's combat reads them
+from the game. each belongs to a part: `"head"`, `"neck"`, `"chest"`, `"stomach"`, `"pelvis"`, `"arms"`, `"legs"` or
 `"feet"`.
 
-#### `player:hitboxes()`
-
-<ResponseField name="returns" type="{hitbox,...}">
-  The player's hitboxes now, read from the game when you ask (works in any
-  listener). Empty when they can't be read, or the player has gone.
-</ResponseField>
-
-| Key | Type | Notes |
-| --- | --- | --- |
-| `part` | string | Its part. |
-| `x1`, `y1`, `z1`, `x2`, `y2`, `z2` | number | The capsule's two ends. |
-| `radius` | number | |
-| `x`, `y`, `z` | number | Its middle. |
-
-#### `player:hitbox(part)`
-
-<ResponseField name="returns" type="x, y, z, radius | nil">
-  The middle of that part's first hitbox, and its radius. `nil` when the player
-  has none of that part.
-</ResponseField>
-
-#### `player:damage(part)`
-
-What your weapon would do to the player now, fired from your eyes at the middle
-of that part's first hitbox: through what's in the way, by the game's own
-bullet simulation (as [`game.bullet`](#game-bullet-x1-y1-z1-x2-y2-z2)), hit group
-and armour counted.
-
-<ResponseField name="returns" type="number | nil">
-  The damage, 0 when the bullet wouldn't reach them. `nil` when it can't be
-  worked out (nothing that fires bullets in your hands, the player gone, the
-  part not found, or you).
-</ResponseField>
-
-It's a shot: only on the game's thread, and it counts toward the **16** per
-listener call.
+### player:hitboxes
 
 ```lua
--- Draw every enemy's capsules, and what a head shot would do.
+player:hitboxes()
+```
+
+the player's hitboxes now, read from the game when you ask. works in any listener. empty when they can't be read or the
+player has gone.
+
+| key | type | notes |
+| --- | --- | --- |
+| `part` | string | its part |
+| `x1`, `y1`, `z1`, `x2`, `y2`, `z2` | number | the capsule's two ends |
+| `radius` | number | |
+| `x`, `y`, `z` | number | its middle |
+
+### player:hitbox
+
+```lua
+player:hitbox(part)
+```
+
+returns the middle of that part's first hitbox and its radius, as `x, y, z, radius`. `nil` when the player has none of
+that part.
+
+### player:damage
+
+```lua
+player:damage(part)
+```
+
+what your weapon would do to the player now, fired from your eyes at the middle of that part's first hitbox: through
+what's in the way, by the game's own bullet simulation (like [`game.bullet`](#bullet)), hit group and armour counted. it's
+a shot, so it only works on the game's thread.
+
+returns the damage, 0 when the bullet wouldn't reach them. `nil` when it can't be worked out: nothing that fires bullets
+in your hands, the player gone, the part not found, or the player is you.
+
+```lua
+-- every enemy's capsules, and what a head shot would do
 local damage = {}
 
 cynth.on("tick", function()
     damage = {}
     local asked = 0
+
     for _, p in ipairs(game.players()) do
-        if p.enemy and asked < 8 then -- shots are capped at 16 a listener, across every script
+        if p.enemy and asked < 8 then
             asked = asked + 1
             damage[p.name] = p:damage("head")
         end
@@ -898,123 +838,99 @@ cynth.on("frame", function()
     for _, p in ipairs(game.players()) do
         if p.enemy then
             for _, h in ipairs(p:hitboxes()) do
-                canvas.world_line(h.x1, h.y1, h.z1, h.x2, h.y2, h.z2, 0xFFFFFFFF)
+                canvas.world_line(h.x1, h.y1, h.z1, h.x2, h.y2, h.z2, 0xffffffff)
             end
+
             local x, y, z = p:hitbox("head")
             local sx, sy
+
             if x then sx, sy = game.to_screen(x, y, z + 10) end
+
             if sx and damage[p.name] then
-                -- damage is a fraction: math.floor before %d, which refuses one
-                canvas.text(sx, sy, ("%d"):format(math.floor(damage[p.name])), 0xFFFFFFFF, { align = "centre" })
+                -- damage is a fraction, and %d needs a whole number
+                canvas.text(sx, sy, ("%d"):format(math.floor(damage[p.name])), 0xffffffff, { align = "centre" })
             end
         end
     end
 end)
 ```
 
-See [hitbox ESP](/examples/hitbox-esp) for a whole script.
+the [hitbox esp](/examples/hitbox-esp) example is a whole script built on them.
 
-### ESP additions
+### esp additions
 
-Add your own text and bars to cynth's ESP box for a player. They're placed
-after cynth's own elements on the same side, by the same rules, so they never
-cover the name, flags or bars.
+```lua
+player:add_text(text [, colour [, side]])
+player:add_bar(amount [, colour [, side]])
+```
 
-#### `player:add_text(text, colour?, side?)`
+add your own text and bars to cynth's esp box for a player. they go after cynth's own parts on the same side, by the
+same rules, so they never cover the name, flags or bars.
 
-<ParamField path="text" type="string" required>
-  Up to 64 bytes. Control characters are removed.
-</ParamField>
-
-<ParamField path="colour" type="integer" default="0xFFFFFFFF" />
-
-<ParamField path="side" type='"right" | "left" | "top" | "bottom"' default="right" />
-
-#### `player:add_bar(amount, colour?, side?)`
-
-<ParamField path="amount" type="number" required>
-  How full the bar is, 0–1.
-</ParamField>
-
-<ParamField path="colour" type="integer" default="0xFFFFFFFF" />
-
-<ParamField path="side" type='"right" | "left" | "top" | "bottom"' default="left" />
-
-<ResponseField name="returns" type="boolean">
-  Both return `true` if the addition was made, and `false` when the player has
-  gone, is you, the text is empty, or the limits are reached.
-</ResponseField>
-
-- Call them inside a `"frame"` listener, every frame you want them shown. Anywhere else they raise an error.
-- They show wherever cynth's ESP draws that player's box: the ESP has to be on, and showing that player.
-- Limits: **12** per player and **512** per frame, across all scripts.
+- `text` loses its control characters. `amount` is how full the bar is, 0 to 1.
+- `colour` is `0xffffffff` by default. `side` is `"right"`, `"left"`, `"top"` or `"bottom"`, and defaults to `"right"`
+  for text and `"left"` for bars.
+- call them in a `"frame"` listener, every frame you want them shown. anywhere else they raise an error.
+- they show wherever cynth's esp draws that player's box, so the esp has to be on and showing that player.
+- both return `false` when the player has gone, is you, the text is empty, or too many were added.
 
 ```lua
 cynth.on("frame", function()
     for _, p in ipairs(game.players()) do
         if p.enemy then
-            p:add_text(("%d m"):format(math.floor(p.distance + 0.5)), 0xFFFFFFFF, "bottom")
+            p:add_text(("%d m"):format(math.floor(p.distance + 0.5)), 0xffffffff, "bottom")
+
             if p.ammo and p.max_ammo and p.max_ammo > 0 then
-                p:add_bar(p.ammo / p.max_ammo, colour.hex("#C084FC"), "bottom")
+                p:add_bar(p.ammo / p.max_ammo, colour.hex("#c084fc"), "bottom")
             end
         end
     end
 end)
 ```
 
-## Command userdata (`cynth.command`)
+## tick commands
 
-Argument to a `"tick"` listener. **Only valid inside the call** — storing it
-in a Lua variable for later use raises an error on access.
+a `cynth.command`, the argument a `"tick"` listener gets. it only works inside that call. keeping it and using it later
+raises an error.
 
-### Fields
-
-| Field | Access | Type | Notes |
+| field | access | type | notes |
 | --- | --- | --- | --- |
 | `number` | read | integer | |
-| `forward` | r/w | number | −1..1. Move buttons auto-synced on write. |
-| `left` | r/w | number | −1..1. Move buttons auto-synced on write. |
-| `up` | r/w | number | −1..1. The up move (ladders, water, noclip). |
-| `pitch` | r/w | number | −89..89 degrees. Carried through subtick steps. |
-| `yaw` | r/w | number | Wrapped to −180..180 on write. |
-| `buttons` | r/w | integer | Every button at once, as the game's own bits. |
-| `mouse_x`, `mouse_y` | r/w | integer | The mouse movement the command carries, in the game's counts. Held to −32767..32767 on write. |
-| `on_ground` | read | boolean \| nil | From tick-open state. |
-| `speed` | read | number \| nil | From tick-open state (horizontal). |
+| `forward` | read, write | number | -1 to 1. the move buttons follow when it's written |
+| `left` | read, write | number | -1 to 1. the move buttons follow when it's written |
+| `up` | read, write | number | -1 to 1, the up move (ladders, water, noclip) |
+| `pitch` | read, write | number | -89 to 89 degrees, carried through the subtick steps |
+| `yaw` | read, write | number | wrapped to -180 to 180 when written |
+| `buttons` | read, write | integer | every button at once, as the game's own bits |
+| `mouse_x`, `mouse_y` | read, write | integer | the mouse movement the command carries, in the game's counts. held to -32767 to 32767 when written |
+| `on_ground` | read | boolean or nil | as the tick opened |
+| `speed` | read | number or nil | horizontal, as the tick opened |
 
-### Methods
-
-| Method | What it does |
+| method | what it does |
 | --- | --- |
-| `cmd:held(button) -> boolean` | Is the button down? |
-| `cmd:press(button, when?)` | Press the button. See [Timed presses](#timed-presses). |
-| `cmd:release(button, when?)` | Release the button. |
-| `cmd:tap(button, when?)` | Press and release at the same moment, so it isn't left held. |
-| `cmd:steps() -> {step,...}` | The command's subtick steps as they stand. |
-| `cmd:own_steps() -> {step,...}` | Your own steps, as the game built the command. |
-| `cmd:predict(ticks, input?) -> {tick,...} \| nil` | Where the next ticks end. See [Prediction](#prediction). |
-| `cmd:spread() -> number \| nil` | How wide your weapon scatters right now, in degrees. |
-| `cmd:velocity() -> x, y, z \| nil` | Your velocity at tick open. |
-| `cmd:origin() -> x, y, z \| nil` | Your origin at tick open. |
+| `cmd:held(button)` | whether the button is down |
+| `cmd:press(button [, when])` | presses the button, see [timed presses](#timed-presses) |
+| `cmd:release(button [, when])` | lets the button go |
+| `cmd:tap(button [, when])` | presses and lets go at the same moment, so it isn't left held |
+| `cmd:steps()` | the command's subtick steps as they stand, see [steps](#steps) |
+| `cmd:own_steps()` | your own steps, as the game built the command |
+| `cmd:predict(ticks [, input])` | where the next ticks end, see [prediction](#prediction) |
+| `cmd:spread()` | how wide your weapon scatters right now, in degrees, or `nil` |
+| `cmd:velocity()` | your velocity as the tick opened, `x, y, z` or `nil` |
+| `cmd:origin()` | your position as the tick opened, `x, y, z` or `nil` |
 
-**Buttons**: `"attack"`, `"attack2"`, `"jump"`, `"duck"`, `"forward"`,
-`"back"`, `"left"`, `"right"`, `"reload"`, `"walk"`, `"use"`, `"turn_left"`,
-`"turn_right"`, `"score"`, `"zoom"`, `"inspect"`.
+buttons: `"attack"`, `"attack2"`, `"jump"`, `"duck"`, `"forward"`, `"back"`, `"left"`, `"right"`, `"reload"`,
+`"walk"`, `"use"`, `"turn_left"`, `"turn_right"`, `"score"`, `"zoom"` and `"inspect"`.
 
-### Timed presses
+### timed presses
 
-Without `when`, a press or release only changes the command's buttons. A
-jump or duck pressed that way happens at the start of the next command.
-
-With `when` (0–1, a moment inside the tick), cynth adds a subtick step at that
-moment, so the change happens **in this tick**. `cmd:tap` without `when`
-taps at the tick's start.
-
-- Only `"attack"`, `"attack2"`, `"jump"` and `"duck"` take a moment.
-- **16** timed presses per command, across all scripts. A tap counts as 2.
+without `when`, a press or release only changes the command's buttons, and a jump or duck pressed that way happens at
+the start of the next command. with `when`, a moment in the tick from 0 to 1, cynth adds a subtick step at that moment,
+so the change happens in this tick. `cmd:tap` without `when` taps at the tick's start. only `"attack"`, `"attack2"`,
+`"jump"` and `"duck"` take a moment.
 
 ```lua
--- A jump that happens halfway through this tick and isn't left held.
+-- a jump halfway through this tick that isn't left held
 cynth.on("tick", function(cmd)
     if cmd.on_ground and keys.down("mouse4") then
         cmd:tap("jump", 0.5)
@@ -1022,51 +938,41 @@ cynth.on("tick", function(cmd)
 end)
 ```
 
-**Step table** (from `cmd:steps()` and `cmd:own_steps()`)
+### steps
 
-| Key | Type | Notes |
+`cmd:steps()` and `cmd:own_steps()` return lists of steps:
+
+| key | type | notes |
 | --- | --- | --- |
-| `when` | number | The moment in the tick, 0–1. |
-| `button` | string \| nil | The button's name. `nil` for a step that only moves or turns. |
-| `bits` | integer | The step's button bits. |
-| `pressed` | boolean | Pressed (`true`) or released. |
-| `forward`, `left` | number | What the step adds to the move. |
-| `pitch`, `yaw` | number | What the step adds to the view. |
+| `when` | number | the moment in the tick, 0 to 1 |
+| `button` | string or nil | the button's name. `nil` for a step that only moves or turns |
+| `bits` | integer | the step's button bits |
+| `pressed` | boolean | pressed (`true`) or let go |
+| `forward`, `left` | number | what the step adds to the move |
+| `pitch`, `yaw` | number | what the step adds to the view |
 
-`cmd:steps()` shows what scripts have added so far; cynth's own movement
-features run after the `"tick"` listeners. `cmd:own_steps()` shows your own
-input: when in the tick you pressed what, and how the mouse moved.
+`cmd:steps()` shows what scripts have added so far. cynth's own movement features run after the `"tick"` listeners.
+`cmd:own_steps()` shows your own input: when in the tick you pressed what, and how the mouse moved.
 
-### Prediction
-
-`cmd:predict(ticks, input?)` runs cynth's own rebuild of the game's movement
-forward from this command.
-
-<ParamField path="ticks" type="integer" required>
-  1–128. The first tick is where this command ends; the rest keep the same
-  keys held.
-</ParamField>
-
-<ParamField path="input" type="table">
-  Replaces the command's own input: `forward`, `left` (−1..1), `pitch`, `yaw`,
-  and any button's name set to `true` (held) or `false` (released).
-</ParamField>
-
-<ResponseField name="returns" type="{tick,...} | nil">
-  One table per tick: `x`, `y`, `z`, `vx`, `vy`, `vz`, `speed` (horizontal),
-  `on_ground`, `ducked`, `on_ladder`. `nil` when there's nothing to predict
-  from.
-</ResponseField>
-
-<Warning>
-  **512** predicted ticks per command, across all scripts.
-</Warning>
+### prediction
 
 ```lua
--- Will you be on the ground within 16 ticks if you let go of everything?
+cmd:predict(ticks [, input])
+```
+
+runs cynth's own rebuild of the game's movement forward from this command. `ticks` goes from 1 to 128. the first tick
+is where this command ends, and the rest keep the same keys held. `input` replaces the command's own input: `forward`
+and `left` (-1 to 1), `pitch`, `yaw`, and any button's name set to `true` (held) or `false` (let go).
+
+returns one table per tick with `x`, `y`, `z`, `vx`, `vy`, `vz`, `speed` (horizontal), `on_ground`, `ducked` and
+`on_ladder`. `nil` when there's nothing to predict from.
+
+```lua
+-- will you be on the ground within 16 ticks if you let go of everything?
 cynth.on("tick", function(cmd)
     local path = cmd:predict(16, { forward = 0, left = 0, jump = false, duck = false })
     if not path then return end
+
     for i, tick in ipairs(path) do
         if tick.on_ground then
             -- lands after i ticks
@@ -1077,10 +983,12 @@ end)
 ```
 
 ```lua
--- Auto-bhop while holding space.
+-- bunny hop while space is held
 cynth.on("tick", function(cmd)
     if not cmd:held("jump") then return end
+
     local me = game.me()
+
     if me and me.on_ground then
         cmd:press("jump")
     else
@@ -1089,35 +997,28 @@ cynth.on("tick", function(cmd)
 end)
 ```
 
-## Event userdata (`cynth.event`)
+## event objects
 
-Argument to a `game.on` callback. **Only valid inside the call.**
+a `cynth.event`, the argument a `game.on` listener gets. it only works inside that call. its `name` is the event's
+name. read one field at a time, with the type you expect:
 
-### Fields
-
-- `name: string` — read-only.
-
-### Methods
-
-Query one field at a time, with the type you expect:
-
-| Method | Returns |
+| method | returns |
 | --- | --- |
-| `event:int(field) -> integer` | Integer field. |
-| `event:float(field) -> number` | Float field. |
-| `event:bool(field) -> boolean` | Boolean field. |
-| `event:text(field) -> string` | String field. |
-| `event:player(field) -> {name, team, me, enemy, player} \| nil` | Resolves a userid to a player snapshot. |
+| `event:int(field)` | a whole number field |
+| `event:float(field)` | a number field |
+| `event:bool(field)` | a boolean field |
+| `event:text(field)` | a string field |
+| `event:player(field)` | a table `{ name, team, me, enemy, player }` for a userid field, or `nil` |
 
-The table's own `name`, `team`, `me` and `enemy` are read from the event as it
-happens, so they're there even for a player who just died. Its `player` object
-is found in cynth's list of living players as of the last frame, so for a
-player who has died it can read `valid = false`. Read `valid` before using it.
+the table's `name`, `team`, `me` and `enemy` are read from the event as it happens, so they're there even for a player
+who just died. its `player` object is found in cynth's list of living players as of the last frame, so for a player who
+has died it can read `valid = false`. check `valid` before using it.
 
 ```lua
 game.on("player_death", function(e)
-    local victim   = e:player("userid")
+    local victim = e:player("userid")
     local attacker = e:player("attacker")
+
     if attacker and attacker.me and victim and not victim.me then
         cynth.chat("killed " .. victim.name)
     end

@@ -1,50 +1,39 @@
 ---
 title: "require"
-description: "Load shared modules from C:\\cynth\\lua\\lib\\."
+description: "load shared modules from the lib folder."
 ---
 
-**Load-time or anywhere.** A sandboxed `require`. Use it to share Lua between
-scripts. Resolves only under `C:\cynth\lua\lib\` — no system paths, no
-`package.path` overrides.
+`require` loads a module from `c:\cynth\lua\lib\`, to share lua between scripts.
 
-## Signature
-
-### `require(name)`
-
-<ParamField path="name" type="string" required>
-  Module name. Dots are folder separators: `require("ui.panel")` loads
-  `C:\cynth\lua\lib\ui\panel.lua`.
-</ParamField>
-
-<ResponseField name="returns" type="any">
-  Whatever the module returns. A module that returns nothing yields `true`.
-</ResponseField>
-
-## How it resolves
-
-- Resolved against `C:\cynth\lua\lib\` only — no system paths, no `package.path`.
-- **Text only**. Compiled bytecode is refused.
-- **Cached per script**. Loading a module twice in the same script hands back
-  the same value.
-- Recursive `require` from inside the module raises an error.
-
-## Example
-
-`C:\cynth\lua\lib\ui\panel.lua`:
+## require
 
 ```lua
-local M = {}
+require(name)
+```
 
-function M.heading(text, x, y)
-    canvas.text(x, y, text, colour.hex("#C084FC"), {
+loads the module and returns what it returns, or `true` when it returns nothing. dots in `name` are folders:
+`require("ui.panel")` loads `c:\cynth\lua\lib\ui\panel.lua`.
+
+- each script keeps what it loaded. requiring a module twice in the same script gives back the same value.
+- requiring a module from inside itself raises an error.
+
+## example
+
+`c:\cynth\lua\lib\ui\panel.lua`:
+
+```lua
+local panel = {}
+
+function panel.heading(text, x, y)
+    canvas.text(x, y, text, colour.hex("#c084fc"), {
         size = 16, bold = true, shadow = true,
     })
 end
 
-return M
+return panel
 ```
 
-`C:\cynth\lua\my-script.lua`:
+`c:\cynth\lua\my-script.lua`:
 
 ```lua
 local panel = require("ui.panel")

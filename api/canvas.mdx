@@ -1,184 +1,191 @@
 ---
 title: "canvas"
-description: "Draw text, shapes, gradients, shadows, glows, a background blur, fonts, images, and shapes in the world every frame."
+description: "draw text, shapes, gradients, shadows, blur, fonts, pictures and shapes in the world."
 ---
 
-**Draw-time only.** `canvas` can only draw inside a
-[`cynth.on("frame", fn)`](/api/cynth#cynth-on-event-fn) callback or inside a
-[`menu.design`](/api/menu#design) part. Calls outside of a draw context raise
-an error.
-
-Colours are packed `0xRRGGBBAA` integers — build them with
-[`colour(r, g, b, a?)`](/api/colour) or [`colour.hex`](/api/colour#colour-hex-text).
-
-## Setup
-
-### `canvas.size()`
-
-<ResponseField name="returns" type="w, h: number">
-  Display width and height.
-</ResponseField>
-
-### `canvas.shapes(way)`
-
-Pick the shape renderer.
-
-<ParamField path="way" type='"classic" | "fine"' default="classic">
-  `"classic"` uses cynth's existing ImGui renderer. `"fine"` uses the newer
-  renderer with subpixel smoothing. The choice is per-script.
-</ParamField>
-
-## Text
-
-### `canvas.measure(text, style?)`
-
-Measure `text` with the given style, without drawing.
-
-<ResponseField name="returns" type="w, h: number">
-  Width and height in pixels.
-</ResponseField>
-
-### `canvas.text(x, y, text, colour, style?)`
-
-<ParamField path="x, y" type="number" required>
-  Top-left anchor (or centred horizontally if `style.align = "centre"`).
-</ParamField>
-
-<ParamField path="text" type="string" required>
-  Up to **1024 bytes** per call.
-</ParamField>
-
-<ParamField path="colour" type="integer" required>
-  Packed `0xRRGGBBAA`.
-</ParamField>
-
-<ParamField path="style" type="table">
-  Optional style keys below.
-</ParamField>
-
-**Style keys**
-
-| Key | Type | Notes |
-| --- | --- | --- |
-| `size` | number | 6–128, default 13. |
-| `bold` | boolean | Use the bold variant. |
-| `align` | string | `"left"` (default), `"centre"`/`"center"`, `"right"`. |
-| `shadow` | boolean | 1-pixel black drop shadow. |
-| `outline` | boolean | 1-pixel black outline around the glyphs. |
-| `smooth` | boolean | Enable subpixel rendering for this draw. |
-| `icons` | boolean | Allow FontAwesome icon codepoints. |
-| `font` | `cynth.font` | Use a custom font loaded with `canvas.font`. |
-| `exact` | boolean | Skip the usual pixel-snap. |
+the canvas only draws inside a [`frame`](/api/cynth#on) listener or a [`menu.design`](/api/menu#design) part. calling
+it anywhere else raises an error. colours are packed [colours](/api/colour).
 
 ```lua
 cynth.on("frame", function()
-    canvas.text(10, 10, "hello", colour.hex("#C084FC"), {
-        size = 20, bold = true, shadow = true,
-    })
+    canvas.text(10, 10, "hello", colour.hex("#c084fc"), { size = 20, bold = true, shadow = true })
 end)
 ```
 
-## Clipping
+## setup
 
-### `canvas.clip(x, y, w, h)`
-
-Push a clip rectangle. Nest up to **32** deep. Drawn shapes are intersected
-with every clip currently on the stack.
-
-### `canvas.unclip()`
-
-Pop one clip that the current listener/part pushed.
-
-## Paths
-
-Build a polyline or convex polygon then stroke or fill it.
-
-### `canvas.path_to(x, y)`
-
-Add a point. Up to **4096** points per path.
-
-### `canvas.curve_to(c1x, c1y, c2x, c2y, x, y, segments?)`
-
-Cubic Bezier from the last point to `(x, y)`.
-
-<ParamField path="segments" type="integer" default="sensible">
-  Number of straight segments the curve is tessellated into.
-</ParamField>
-
-### `canvas.arc_to(x, y, radius, from, to, segments?)`
-
-Add the points of an arc to the path, so it's stroked or filled with the
-rest. Angles work as in [`canvas.arc`](#canvas-arc-x-y-radius-from-to-colour-thickness-segments).
-
-### `canvas.stroke(colour, thickness?, closed?)`
-
-Draw and clear the current path as a polyline.
-
-### `canvas.fill_path(colour)`
-
-Fill the current path as a **convex** polygon and clear it.
+### size
 
 ```lua
--- A pie slice: the centre, then an arc.
+canvas.size()
+```
+
+returns the screen's width and height.
+
+### shapes
+
+```lua
+canvas.shapes(way)
+```
+
+picks how the script's shapes are drawn. `"classic"` (the default) uses cynth's imgui renderer. `"fine"` uses the
+newer renderer with subpixel smoothing. each script picks its own.
+
+## drawing text
+
+### measure
+
+```lua
+canvas.measure(text [, style])
+```
+
+returns the width and height `text` would take with `style`, without drawing it.
+
+### text
+
+```lua
+canvas.text(x, y, text, colour [, style])
+```
+
+draws text. `x, y` is its top left. with `align = "centre"` the text is centred on `x`.
+
+`style` keys:
+
+| key | type | notes |
+| --- | --- | --- |
+| `size` | number | 6 to 128, 13 by default |
+| `bold` | boolean | the bold face |
+| `align` | string | `"left"` (the default), `"centre"` or `"center"`, `"right"` |
+| `shadow` | boolean | a 1 pixel black shadow |
+| `outline` | boolean | a 1 pixel black outline round the letters |
+| `smooth` | boolean | subpixel smoothing for this text |
+| `icons` | boolean | lets font awesome icons through |
+| `font` | `cynth.font` | a font from [`canvas.font`](#font) |
+| `exact` | boolean | skips the usual snap to whole pixels |
+
+## clipping
+
+### clip
+
+```lua
+canvas.clip(x, y, w, h)
+```
+
+pushes a clip rectangle. shapes are cut to every clip on the stack.
+
+### unclip
+
+```lua
+canvas.unclip()
+```
+
+pops one clip the current listener or part pushed.
+
+## paths
+
+add points, then stroke or fill them.
+
+### path_to
+
+```lua
+canvas.path_to(x, y)
+```
+
+adds a point to the path.
+
+### curve_to
+
+```lua
+canvas.curve_to(c1x, c1y, c2x, c2y, x, y [, segments])
+```
+
+adds a cubic bezier from the last point to `x, y`. `segments` is how many straight pieces it's drawn with. cynth picks
+when it's left out.
+
+### arc_to
+
+```lua
+canvas.arc_to(x, y, radius, from, to [, segments])
+```
+
+adds the points of an arc, so it's stroked or filled with the rest of the path. the angles work like
+[`canvas.arc`](#arc)'s.
+
+### stroke
+
+```lua
+canvas.stroke(colour [, thickness [, closed]])
+```
+
+draws the path as a line and clears it.
+
+### fill_path
+
+```lua
+canvas.fill_path(colour)
+```
+
+fills the path as a convex shape and clears it.
+
+```lua
+-- a pie slice: the centre, then an arc
 cynth.on("frame", function()
     canvas.path_to(200, 200)
     canvas.arc_to(200, 200, 40, -90, 30)
-    canvas.fill_path(colour.hex("#C084FC"))
+    canvas.fill_path(colour.hex("#c084fc"))
 end)
 ```
+
+## lines and shapes
+
+### line
 
 ```lua
--- A hand-drawn arrow glyph.
-cynth.on("frame", function()
-    canvas.path_to(100, 100)
-    canvas.path_to(140, 100)
-    canvas.path_to(140, 90)
-    canvas.path_to(160, 110)
-    canvas.path_to(140, 130)
-    canvas.path_to(140, 120)
-    canvas.path_to(100, 120)
-    canvas.fill_path(colour.hex("#C084FC"))
-end)
+canvas.line(x1, y1, x2, y2, colour [, thickness])
 ```
 
-## Shapes
+### rect
 
-All shape calls take a packed `colour: integer`.
+```lua
+canvas.rect(x, y, w, h, colour [, thickness [, rounding [, corners]]])
+```
 
-### `canvas.line(x1, y1, x2, y2, colour, thickness?)`
+a rectangle's outline.
 
-### `canvas.rect(x, y, w, h, colour, thickness?, rounding?, corners?)`
+### rect_fill
 
-### `canvas.rect_fill(x, y, w, h, colour, rounding?, corners?)`
+```lua
+canvas.rect_fill(x, y, w, h, colour [, rounding [, corners]])
+```
 
-<ParamField path="corners" type="string">
-  Space-separated subset of `all`, `none`, `top`, `bottom`, `left`, `right`,
-  `top_left`, `top_right`, `bottom_left`, `bottom_right`. Only the listed
-  corners are rounded.
-</ParamField>
+a filled rectangle. `corners` picks which corners `rounding` applies to: a list with spaces between of `all`, `none`,
+`top`, `bottom`, `left`, `right`, `top_left`, `top_right`, `bottom_left` and `bottom_right`.
 
-### `canvas.gradient(x, y, w, h, from, to, direction?, rounding?, corners?)`
+### gradient
 
-A rectangle with a two-colour gradient across it, `from` to `to`.
+```lua
+canvas.gradient(x, y, w, h, from, to [, direction [, rounding [, corners]]])
+```
 
-<ParamField path="direction" type="boolean | number">
-  `false` or left out: left to right. `true` (any true value): top to bottom.
-  A number: an angle in degrees, 0 left to right and 90 top to bottom,
-  turning clockwise.
-</ParamField>
+a rectangle that fades from `from` to `to`. `direction` left out or `false` runs left to right, `true` runs top to
+bottom, and a number is an angle in degrees, clockwise, with 0 left to right and 90 top to bottom. `rounding` and
+`corners` work like `rect_fill`'s.
 
-<ParamField path="rounding, corners" type="number, string">
-  Round its corners, as `rect_fill`'s.
-</ParamField>
+### line_gradient
 
-### `canvas.line_gradient(x1, y1, x2, y2, from, to, thickness?)`
+```lua
+canvas.line_gradient(x1, y1, x2, y2, from, to [, thickness])
+```
 
-A line from one end's colour to the other's.
+a line that fades from one end's colour to the other's.
 
-### `canvas.circle_gradient(x, y, radius, inner, outer, segments?)`
+### circle_gradient
 
-A filled circle, `inner` at its middle out to `outer` at its edge. An `outer`
-with 0 alpha makes a soft glowing dot.
+```lua
+canvas.circle_gradient(x, y, radius, inner, outer [, segments])
+```
+
+a filled circle, `inner` at the middle out to `outer` at the edge. an `outer` with 0 alpha makes a soft dot.
 
 ```lua
 cynth.on("frame", function()
@@ -188,37 +195,40 @@ cynth.on("frame", function()
 end)
 ```
 
-### `canvas.circle(x, y, radius, colour, thickness?, segments?)`
-
-### `canvas.circle_fill(x, y, radius, colour, segments?)`
-
-### `canvas.arc(x, y, radius, from, to, colour, thickness?, segments?)`
-
-Part of a circle's outline.
-
-<ParamField path="from, to" type="number" required>
-  Angles in degrees. 0 points right and angles turn **clockwise**, because
-  the screen's y runs down. `to` can be less than `from` (the arc runs the
-  other way).
-</ParamField>
-
-<ParamField path="segments" type="integer">
-  How many straight pieces it's drawn with. Left out, it's as fine as a whole
-  circle of that radius would be, for the part of a circle it is.
-</ParamField>
+### circle
 
 ```lua
--- A health bubble over every enemy.
+canvas.circle(x, y, radius, colour [, thickness [, segments]])
+```
+
+### circle_fill
+
+```lua
+canvas.circle_fill(x, y, radius, colour [, segments])
+```
+
+### arc
+
+```lua
+canvas.arc(x, y, radius, from, to, colour [, thickness [, segments]])
+```
+
+part of a circle's outline. `from` and `to` are degrees. 0 points right and angles turn clockwise, since the screen's
+y runs down. a `to` below `from` runs the other way. left out, `segments` is as fine as a whole circle of that radius
+would be.
+
+```lua
+-- a health dot over every enemy
 cynth.on("frame", function()
     for _, p in ipairs(game.players()) do
         if p.enemy and p.alive then
             local x, y, z = p:origin()
+
             if x then
                 local sx, sy = game.to_screen(x, y, z + 72)
+
                 if sx then
-                    local alive = p.health / p.max_health
-                    local c = colour.mix(
-                        colour.hex("#ff4466"), colour.hex("#44ff88"), alive)
+                    local c = colour.mix(colour.hex("#ff4466"), colour.hex("#44ff88"), p.health / p.max_health)
                     canvas.circle_fill(sx, sy, 6, c)
                 end
             end
@@ -227,40 +237,63 @@ cynth.on("frame", function()
 end)
 ```
 
-### `canvas.triangle(x1, y1, x2, y2, x3, y3, colour, thickness?)`
-
-### `canvas.triangle_fill(x1, y1, x2, y2, x3, y3, colour)`
-
-### `canvas.poly(points, colour, thickness?, closed?)`
-
-<ParamField path="points" type="{number,...}" required>
-  Flat list `{ x1, y1, x2, y2, ... }`. At least 2 points.
-</ParamField>
-
-### `canvas.poly_fill(points, colour)`
-
-Same as `poly`, but filled. At least **3** points, **convex**.
-
-### `canvas.shape_fill(points, colour)`
-
-A filled shape of any form whose edges don't cross, hollows in its outline
-(concave) included. At least 3 points, at most **1024**.
-
-### `canvas.poly_gradient(points, inner, outer)`
-
-A filled **convex** shape, `inner` at its middle (where its points are on
-average) out to `outer` at its edge. Its points can go either way round.
+### triangle
 
 ```lua
--- A star: five tips and five hollows, so shape_fill rather than poly_fill.
+canvas.triangle(x1, y1, x2, y2, x3, y3, colour [, thickness])
+```
+
+### triangle_fill
+
+```lua
+canvas.triangle_fill(x1, y1, x2, y2, x3, y3, colour)
+```
+
+### poly
+
+```lua
+canvas.poly(points, colour [, thickness [, closed]])
+```
+
+a line through `points`, a flat list `{ x1, y1, x2, y2, ... }` of at least 2 points.
+
+### poly_fill
+
+```lua
+canvas.poly_fill(points, colour)
+```
+
+a filled convex shape of at least 3 points.
+
+### shape_fill
+
+```lua
+canvas.shape_fill(points, colour)
+```
+
+a filled shape of any form whose edges don't cross, hollows included. at least 3 points.
+
+### poly_gradient
+
+```lua
+canvas.poly_gradient(points, inner, outer)
+```
+
+a filled convex shape, `inner` at its middle (the average of its points) out to `outer` at its edge. the points can go
+either way round.
+
+```lua
+-- a star has hollows, so it takes shape_fill
 local function star(cx, cy, outer, inner)
     local points = {}
+
     for i = 0, 9 do
         local r = i % 2 == 0 and outer or inner
         local a = math.rad(-90 + i * 36)
         points[#points + 1] = cx + math.cos(a) * r
         points[#points + 1] = cy + math.sin(a) * r
     end
+
     return points
 end
 
@@ -269,43 +302,45 @@ cynth.on("frame", function()
 end)
 ```
 
-## Shadows
+## shadows
 
-Soft shadows, as cynth's own menu casts them. Draw the shadow first, then
-the shape that casts it on top.
+soft shadows like the ones cynth's menu casts. draw the shadow first, then the shape over it.
 
-### `canvas.shadow(x, y, w, h, colour, size?, rounding?, offset_x?, offset_y?)`
+### shadow
 
-A shadow round a rectangle. None of it is drawn under the rectangle itself,
-so it works under see-through shapes too.
+```lua
+canvas.shadow(x, y, w, h, colour [, size [, rounding [, offset_x [, offset_y]]]])
+```
 
-<ParamField path="size" type="number" default="12">
-  How far the shadow spreads, 0–128 pixels. 0 draws nothing.
-</ParamField>
+a shadow round a rectangle. none of it is drawn under the rectangle, so it works under see-through shapes. `size` is
+how far it spreads, 0 to 128 pixels and 12 by default. 0 draws nothing. `rounding` is the rectangle's corner rounding.
+the offsets move it, up to 256 pixels each way.
 
-<ParamField path="rounding" type="number" default="0">
-  The rectangle's corner rounding.
-</ParamField>
+### shadow_circle
 
-<ParamField path="offset_x, offset_y" type="number" default="0">
-  Move the shadow, up to 256 pixels each way.
-</ParamField>
+```lua
+canvas.shadow_circle(x, y, radius, colour [, size [, offset_x [, offset_y]]])
+```
 
-### `canvas.shadow_circle(x, y, radius, colour, size?, offset_x?, offset_y?)`
+a shadow round a circle. with no offset none of it is under the circle. with an offset it covers the circle's area
+too, so draw a solid circle over it.
 
-A shadow round a circle. With no offset, none of it is drawn under the
-circle. With an offset it covers the area under the circle too, so draw a
-solid circle over it.
+### shadow_poly
 
-### `canvas.shadow_poly(points, colour, size?, offset_x?, offset_y?)`
+```lua
+canvas.shadow_poly(points, colour [, size [, offset_x [, offset_y]]])
+```
 
-A shadow round a **convex** shape. As with the circle's, with no offset none of
-it is drawn under the shape.
+a shadow round a convex shape. like the circle's, none of it is under the shape when there's no offset.
 
-### `canvas.glow_line(x1, y1, x2, y2, colour, size?, width?)`
+### glow_line
 
-A soft glow round a line `width` thick (1 when left out), its ends round. None
-of it is under the line, which you draw after it.
+```lua
+canvas.glow_line(x1, y1, x2, y2, colour [, size [, width]])
+```
+
+a soft glow round a line `width` thick (1 by default), with round ends. none of it is under the line, which you draw
+after it.
 
 ```lua
 cynth.on("frame", function()
@@ -317,26 +352,20 @@ cynth.on("frame", function()
 end)
 ```
 
-## Blur
+## background blur
 
-### `canvas.blur(x, y, w, h, rounding?, strength?, corners?)`
+### blur
 
-Blur what's under a rectangle: the game, and whatever was drawn before it this
-frame. Draw the blur first, then your panel over it.
+```lua
+canvas.blur(x, y, w, h [, rounding [, strength [, corners]]])
+```
 
-<ParamField path="rounding, corners" type="number, string">
-  Round its corners, as `rect_fill`'s.
-</ParamField>
+blurs what's under a rectangle: the game, and anything drawn before it this frame. draw the blur first, then your panel
+over it. `strength` goes from 0 to 4 and is 1 by default. 0 draws nothing. `rounding` and `corners` work like
+`rect_fill`'s.
 
-<ParamField path="strength" type="number" default="1">
-  0–4. 0 draws nothing.
-</ParamField>
-
-- It's a pass of cynth's own, run when the frame is drawn: the screen as it
-  stands is copied, brought down to a quarter of its size and blurred.
-- **8** blurs a frame, across all scripts. Past that it raises an error.
-- When the game's screen is one cynth can't read (multisampled, or a format it
-  doesn't know), the blur shows nothing.
+cynth copies the screen as it stands, shrinks it to a quarter and blurs it. when the game's screen is one cynth can't
+read (multisampled, or a format it doesn't know), the blur shows nothing.
 
 ```lua
 cynth.on("frame", function()
@@ -347,167 +376,142 @@ cynth.on("frame", function()
 end)
 ```
 
-## World shapes
+## world shapes
 
-Shapes whose points are positions in the game world (`x, y, z`), drawn where
-the view puts them this frame.
+shapes whose points are positions in the world (`x, y, z`), drawn where the view puts them this frame. the part of a
+shape behind you is cut off just in front of the view, so a line that runs past you reaches the edge of the screen
+instead of flipping or vanishing. they use the same view as [`game.to_screen`](/api/game#to_screen). check
+[`game.in_match`](/api/game#in_match) if you only want them in a match.
 
-The part of a shape behind you is cut off just in front of the view, so a
-line that runs past you is drawn up to the edge of the screen instead of
-flipping to the wrong place or vanishing. They use the same view as
-[`game.to_screen`](/api/game#game-to_screen-x-y-z): check
-[`game.in_match()`](/api/game#game-in_match) if you only want them in a match.
-
-### `canvas.world_line(x1, y1, z1, x2, y2, z2, colour, thickness?)`
-
-### `canvas.world_circle(x, y, z, radius, colour, thickness?, segments?)`
-
-A ring lying flat at height `z`.
-
-<ParamField path="segments" type="integer" default="48">
-  3–128.
-</ParamField>
-
-### `canvas.world_box(x1, y1, z1, x2, y2, z2, colour, thickness?)`
-
-The edges of a box between two opposite corners, its sides lined up with the
-world's axes.
-
-### `canvas.world_poly(points, colour, thickness?, closed?)`
-
-<ParamField path="points" type="{number,...}" required>
-  Flat list `{ x1, y1, z1, x2, y2, z2, ... }`. At least 2 points, at most **256**.
-</ParamField>
-
-### `canvas.world_poly_fill(points, colour)`
-
-A flat, **convex** shape, filled. At least 3 points, at most 256.
+### world_line
 
 ```lua
--- A ring round your feet.
+canvas.world_line(x1, y1, z1, x2, y2, z2, colour [, thickness])
+```
+
+### world_circle
+
+```lua
+canvas.world_circle(x, y, z, radius, colour [, thickness [, segments]])
+```
+
+a ring lying flat at height `z`. `segments` goes from 3 to 128 and is 48 by default.
+
+### world_box
+
+```lua
+canvas.world_box(x1, y1, z1, x2, y2, z2, colour [, thickness])
+```
+
+the edges of a box between two opposite corners, lined up with the world's axes.
+
+### world_poly
+
+```lua
+canvas.world_poly(points, colour [, thickness [, closed]])
+```
+
+a line through `points`, a flat list `{ x1, y1, z1, x2, y2, z2, ... }` of at least 2 points.
+
+### world_poly_fill
+
+```lua
+canvas.world_poly_fill(points, colour)
+```
+
+a flat, filled convex shape of at least 3 points.
+
+```lua
+-- a ring round your feet
 cynth.on("frame", function()
     local me = game.me()
     if not me then return end
+
     local x, y, z = me:origin()
+
     if x then
-        canvas.world_circle(x, y, z + 1, 32, colour.hex("#C084FC"), 2)
+        canvas.world_circle(x, y, z + 1, 32, colour.hex("#c084fc"), 2)
     end
 end)
 ```
 
-<Note>
-  Shapes made of many lines count for more of the frame's shapes:
-  `world_circle` counts one more for every 8 segments, `world_poly` and
-  `world_poly_fill` one more for every 8 points, and `world_box` counts 3.
-</Note>
+## fonts
 
-## Fonts
+### font
 
-### `canvas.font(path, options?)`
+```lua
+canvas.font(path [, options])
+```
 
-Load a font and keep it for the process lifetime.
+loads a `.ttf` or `.otf` font from a path under `c:\cynth\lua\` and keeps it while the game runs. loading the same path
+with the same options gives back the same font.
 
-<ParamField path="path" type="string" required>
-  `.ttf` or `.otf` relative to `C:\cynth\lua\`.
-</ParamField>
-
-<ParamField path="options" type="table">
-  See below.
-</ParamField>
-
-**Options**
-
-| Key | Type | Notes |
+| option | type | notes |
 | --- | --- | --- |
-| `size` | number | 6–64, default 13. |
-| `oversample` | `{h: integer, v: integer}` | 0–8 each. Higher = sharper at non-integer scales, more atlas memory. |
-| `snap` | boolean | Snap glyphs to pixel grid. |
-| `scale` | number | 0.5–4. |
-| `ink` | number | 0.1–4. Stroke strength. |
-| `rasterizer` | `"freetype" \| "stb"` | Renderer. |
+| `size` | number | 6 to 64, 13 by default |
+| `oversample` | `{ h = integer, v = integer }` | 0 to 8 each. higher is sharper at fractional scales and takes more memory |
+| `snap` | boolean | snaps letters to the pixel grid |
+| `scale` | number | 0.5 to 4 |
+| `ink` | number | 0.1 to 4, how heavy the strokes are |
+| `rasterizer` | string | `"freetype"` or `"stb"` |
 
-<ResponseField name="returns" type="cynth.font" />
-
-**Font userdata fields (read-only)**
-
-- `ready: boolean` — atlas built.
-- `failed: boolean` — load failed.
-- `size: number` — effective size.
-
-<Warning>
-  **32** fonts globally across all scripts. Loading the same `(path, options)`
-  reuses an existing font.
-</Warning>
+returns a `cynth.font` with three read-only fields: `ready` (it's built), `failed` (it didn't load) and `size`.
 
 ```lua
 local f = canvas.font("fonts/inter.ttf", { size = 16, snap = true })
 
 cynth.on("frame", function()
-    canvas.text(10, 10, "hi", colour.hex("#FFFFFF"), { font = f })
+    canvas.text(10, 10, "hi", colour.hex("#ffffff"), { font = f })
 end)
 ```
 
-## Pictures & images
+## pictures
 
-### `canvas.picture(path)`
-
-<ParamField path="path" type="string" required>
-  `.png`, `.jpg`, `.jpeg`, `.bmp`, or `.gif` (first frame only).
-  Max **4096 × 4096**.
-</ParamField>
-
-<ResponseField name="returns" type="cynth.picture" />
-
-**Picture userdata fields (read-only)**
-
-- `w: integer`, `h: integer` — pixel dimensions.
-
-<Warning>
-  **32** pictures per script, counting the ones made with `canvas.pixels`.
-  Loading the same file again doesn't make a second picture.
-</Warning>
-
-### `canvas.pixels(w, h, data)`
-
-Make a picture from your own pixels.
-
-<ParamField path="w, h" type="integer" required>
-  1–**1024** each.
-</ParamField>
-
-<ParamField path="data" type="string" required>
-  Four bytes per pixel (red, green, blue, alpha), row by row from the top:
-  exactly `w * h * 4` bytes.
-</ParamField>
-
-<ResponseField name="returns" type="cynth.picture" />
-
-### `picture:set(data)`
-
-New pixels for a picture made with `canvas.pixels`, the same size. They show
-from the next time it's drawn. Pictures loaded from a file can't be changed.
+### picture
 
 ```lua
--- A 2 x 2 checker, scaled up.
-local W, B = "\255\255\255\255", "\0\0\0\255"
-local checker = canvas.pixels(2, 2, W .. B .. B .. W)
+canvas.picture(path)
+```
+
+loads a `.png`, `.jpg`, `.jpeg`, `.bmp` or `.gif` (its first frame). returns a `cynth.picture` with read-only `w` and
+`h`, its size in pixels. loading the same file again gives back the same picture.
+
+### pixels
+
+```lua
+canvas.pixels(w, h, data)
+```
+
+makes a picture from your own pixels. `data` has four bytes per pixel (red, green, blue, alpha), row by row from the
+top, so exactly `w * h * 4` bytes.
+
+### picture:set
+
+```lua
+picture:set(data)
+```
+
+new pixels for a picture made with `canvas.pixels`, the same size. they show from the next time it's drawn. pictures
+loaded from a file can't be changed.
+
+```lua
+-- a 2 x 2 checker, scaled up
+local white, black = "\255\255\255\255", "\0\0\0\255"
+local checker = canvas.pixels(2, 2, white .. black .. black .. white)
 
 cynth.on("frame", function()
     canvas.image(checker, 20, 20, 64, 64)
 end)
 ```
 
-### `canvas.image(picture, x, y, w, h, tint?, u0?, v0?, u1?, v1?)`
+### image
 
-Draw a loaded picture.
+```lua
+canvas.image(picture, x, y, w, h [, tint [, u0, v0, u1, v1]])
+```
 
-<ParamField path="tint" type="integer" default="0xFFFFFFFF">
-  Modulates the texture.
-</ParamField>
-
-<ParamField path="u0, v0, u1, v1" type="number">
-  Optional UV subrect. Defaults to the full image.
-</ParamField>
+draws a picture. `tint` multiplies its colours and is `0xffffffff` by default. `u0, v0, u1, v1` picks part of it, the
+whole picture by default. a negative `w` or `h` flips it.
 
 ```lua
 local p = canvas.picture("art/logo.png")
@@ -517,48 +521,37 @@ cynth.on("frame", function()
 end)
 ```
 
-### `canvas.image_turned(picture, x, y, w, h, angle, tint?)`
+### image_turned
 
-Draw a picture rotated about its middle. `x, y, w, h` is where
-`canvas.image` would put it unrotated.
+```lua
+canvas.image_turned(picture, x, y, w, h, angle [, tint])
+```
 
-<ParamField path="angle" type="number" required>
-  Degrees, **clockwise**.
-</ParamField>
+draws a picture turned about its middle, `angle` degrees clockwise. `x, y, w, h` is where `canvas.image` would put it
+unturned.
+
+### image_rounded
+
+```lua
+canvas.image_rounded(picture, x, y, w, h, rounding [, tint [, corners]])
+```
+
+a picture with rounded corners. `corners` works like `rect_fill`'s, and a negative `w` or `h` flips it.
+
+### image_quad
+
+```lua
+canvas.image_quad(picture, x1, y1, x2, y2, x3, y3, x4, y4 [, tint])
+```
+
+a picture laid onto any four corners: its top left, top right, bottom right and bottom left, wherever they are.
 
 ```lua
 local p = canvas.picture("art/logo.png")
 
 cynth.on("frame", function()
     canvas.image_turned(p, 20, 20, 64, 64, (cynth.time() * 90) % 360)
+    canvas.image_rounded(p, 120, 20, 96, 96, 48)                    -- a circle
+    canvas.image_quad(p, 240, 30, 360, 20, 340, 120, 220, 100)      -- skewed
 end)
 ```
-
-### `canvas.image_rounded(picture, x, y, w, h, rounding, tint?, corners?)`
-
-A picture with rounded corners (`corners` as `rect_fill`'s). A negative `w` or
-`h` turns it over, as with `canvas.image`.
-
-### `canvas.image_quad(picture, x1, y1, x2, y2, x3, y3, x4, y4, tint?)`
-
-A picture laid onto any four corners: its top left, top right, bottom right
-and bottom left, wherever they are.
-
-```lua
-local p = canvas.picture("art/logo.png")
-
-cynth.on("frame", function()
-    canvas.image_rounded(p, 20, 20, 96, 96, 48)                    -- a circle
-    canvas.image_quad(p, 140, 30, 260, 20, 240, 120, 120, 100)     -- skewed
-end)
-```
-
-## Per-frame caps
-
-- **20000** shapes/frame.
-- **4096** points in a single path.
-- **256** points in a world shape.
-- **1024** points in a `canvas.shape_fill`.
-- **8** blurs, across all scripts.
-- **1024** bytes per `canvas.text` call.
-- **32** nested clips.

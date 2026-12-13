@@ -1,91 +1,26 @@
 ---
 title: "files"
-description: "A folder of the script's own on disk."
+description: "a folder of the script's own."
 ---
 
-**Available anywhere.** Each script gets its own folder,
-`C:\cynth\lua\data\<script>\`: `hello.lua` gets `data\hello\`. A script can
-only reach files in its own folder.
-
-For small settings, [`store`](/api/store) is simpler. Use `files` for whole
-files: JSON you write with [`json`](/api/json), logs, exported lists.
-
-## File names
-
-A name is a plain file name, never a path:
-
-- 1–64 characters: letters, digits, spaces, `_`, `-` and `.`;
-- not starting or ending with `.` or a space;
-- not ending in `.new` (cynth uses that ending while it writes a file);
-- not a Windows device name (`con`, `nul`, `com1`, ...).
-
-Anything else is an error.
-
-## Functions
-
-### `files.read(name)`
-
-<ResponseField name="returns" type="string | nil">
-  The whole file, or `nil` when there is no such file.
-</ResponseField>
-
-### `files.write(name, text)`
-
-Write the whole file, creating or replacing it. A write either finishes or
-leaves the old file as it was.
-
-<ResponseField name="returns" type="true" />
-
-### `files.append(name, text)`
-
-Add `text` to the end of the file, creating it if needed.
-
-<ResponseField name="returns" type="true" />
-
-### `files.exists(name)`
-
-<ResponseField name="returns" type="boolean" />
-
-### `files.size(name)`
-
-<ResponseField name="returns" type="integer | nil">
-  The file's size in bytes, or `nil` when there is no such file.
-</ResponseField>
-
-### `files.remove(name)`
-
-<ResponseField name="returns" type="boolean">
-  `true` if the file was removed, `false` if there was none.
-</ResponseField>
-
-### `files.list()`
-
-<ResponseField name="returns" type="{string,...}">
-  The folder's files, sorted by name (case doesn't matter).
-</ResponseField>
-
-When the disk refuses a read, write or removal, the error includes the reason.
-
-<Warning>
-  Each script is limited to **64** files, **4 MB** per file and **32 MB** in
-  total.
-</Warning>
-
-## Example
+each script gets its own folder, `c:\cynth\lua\data\<script>\`, so `hello.lua` gets `data\hello\`. `files` works in that
+folder. for small values [`store`](/api/store) is simpler. use `files` for whole files: json you write with
+[`json`](/api/json), logs, lists you export.
 
 ```lua
--- Note each map you play, one line per map.
+-- one line for each map you play
 local last_map
 
 game.on("round_start", function()
     local map = game.map()
+
     if map ~= "" and map ~= last_map then
         last_map = map
         files.append("maps.txt", map .. "\n")
     end
 end)
 
--- Save and load a table as JSON.
+-- a table saved and loaded as json
 local function save(t)
     files.write("state.json", json.encode(t, true))
 end
@@ -95,3 +30,70 @@ local function load_state()
     return text and json.decode(text) or {}
 end
 ```
+
+## file names
+
+a name is a plain file name, never a path:
+
+- 1 to 64 characters: letters, digits, spaces, `_`, `-` and `.`.
+- it doesn't start or end with `.` or a space.
+- it doesn't end in `.new`, which cynth uses while it writes a file.
+- it isn't a windows device name (`con`, `nul`, `com1` and so on).
+
+any other name raises an error. when the disk refuses a read, write or removal, the error says why.
+
+## read
+
+```lua
+files.read(name)
+```
+
+returns the whole file, or `nil` when there's no such file.
+
+## write
+
+```lua
+files.write(name, text)
+```
+
+writes the whole file, making or replacing it. a write either finishes or leaves the old file as it was. returns `true`.
+
+## append
+
+```lua
+files.append(name, text)
+```
+
+adds `text` to the end of the file, making it if needed. returns `true`.
+
+## exists
+
+```lua
+files.exists(name)
+```
+
+`true` when the file is there.
+
+## size
+
+```lua
+files.size(name)
+```
+
+returns the file's size in bytes, or `nil` when there's no such file.
+
+## remove
+
+```lua
+files.remove(name)
+```
+
+returns `true` when the file was removed, and `false` when there was none.
+
+## list
+
+```lua
+files.list()
+```
+
+returns the folder's files, sorted by name in any case.

@@ -1,40 +1,51 @@
 ---
-title: "Move log"
-description: "Every move cynth pulls off, logged to a CSV file with map, speed and position."
+title: "move log"
+description: "every move cynth pulls off, logged to a csv file with the map, speed and position."
 ---
 
-Logs every move cynth's movement features pull off to `moves.csv` in the script's folder (`C:\cynth\lua\data\move_log\`): the time, the map, the move, an edgebug's kind, the speed you had and where you were. The last eight are listed in the menu, newest first. **Notify** posts each one as a notification too, and **Clear the list** empties the menu's list (the file is kept).
+logs every move cynth's movement features pull off to `moves.csv` in the script's folder (`c:\cynth\lua\data\move_log\`):
+the time, the map, the move, an edgebug's kind, the speed you had and where you were. the last eight are listed in the
+menu, newest first. notify posts each one as a notification too, and clear the list empties the menu's list. the file
+is kept.
 
-**It uses:** [`cynth.on("edgebug") and the other moves`](/api/cynth#moves), [`files`](/api/files), [`group:list`](/api/menu#grouplist-label-options-picked-rows), [`element.options`](/api/menu#changing-options), [`group:folder`](/api/menu#groupfolder-label).
+it uses [the move events](/api/cynth#moves), [`files`](/api/files), [`group:list`](/api/menu#grouplist),
+[`element.options`](/api/menu#changing-options) and [`group:folder`](/api/menu#groupfolder).
 
-Save it as `C:\cynth\lua\move_log.lua` and load it from **Settings → Lua**. Its controls go in the **Examples** tab.
+save it as `c:\cynth\lua\move_log.lua` and load it from settings > lua. its controls go in the examples tab.
 
 ```lua move_log.lua
 -- move_log.lua
--- Every move cynth's movement features pull off, written to
+-- every move cynth's movement features pull off, written to
 -- moves.csv (the time, the map, the move, your speed and where you
--- were) in C:\cynth\lua\data\move_log\. The last eight are listed
--- in the menu.
+-- were) in c:\cynth\lua\data\move_log\. the last eight are listed
+-- in the menu
 
-local group = menu.tab("Examples"):group("Move log")
+local group = menu.tab("examples"):group("move log")
 
-local enabled = group:toggle({ "Log moves", id = "log_on" }, true)
-local announce = group:toggle({ "Notify", id = "log_notify" }, false)
+local enabled = group:toggle({ "log moves", id = "log_on" }, true)
+local announce = group:toggle({ "notify", id = "log_notify" }, false)
 local recent = group:list(
-    { "Last moves", id = "log_recent" }, {}, nil, 8)
+    { "last moves", id = "log_recent" }, {}, nil, 8)
 
 local lines = {} -- the menu's list, newest first
 local count = 0
 
-group:folder("Open the log's folder")
+group:folder("open the log's folder")
 
-group:button("Clear the list", function()
+group:button("clear the list", function()
     lines = {}
     recent.options = {}
 end)
 
 if not files.exists("moves.csv") then
     files.write("moves.csv", "time,map,move,kind,speed,x,y,z\n")
+end
+
+-- the date and time as text, from os.date's table
+local function stamp()
+    local t = os.date("*t")
+    return ("%d-%02d-%02d %02d:%02d:%02d"):format(
+        t.year, t.month, t.day, t.hour, t.min, t.sec)
 end
 
 -- one move's line in the file and the list. move's speed and place
@@ -55,9 +66,8 @@ local function log(name, move)
             move.speed, move.x, move.y, move.z)
     end
 
-    local time = os.date("%Y-%m-%d %H:%M:%S")
     files.append("moves.csv", ("%s,%s,%s,%s,%s\n"):format(
-        time, game.map(), name, move.kind or "", where))
+        stamp(), game.map(), name, move.kind or "", where))
 
     -- a list's rows must differ: each starts with its number
     local row = ("#%d  %s"):format(count, name)
@@ -90,9 +100,11 @@ for _, name in ipairs(names) do
 end
 ```
 
-## How it works
+## how it works
 
-- Every move is an event of its own: the script hands each to the same logger, with the move's name.
-- A move's listener runs on the game's thread, and `files` and menu controls can be used from it.
-- A list's rows must all differ, so each starts with its number. Two of the same move at the same speed would otherwise make the same text and raise an error.
-- A move cynth couldn't place gets empty speed and position fields in the file rather than zeros.
+- every move is an event of its own, and the script hands each to the same logger with the move's name.
+- a move's listener runs on the game's thread, and `files` and menu controls work from it.
+- a list's rows must all differ, so each starts with its number. two of the same move at the same speed would otherwise
+  make the same text and raise an error.
+- a move cynth couldn't place gets empty speed and position fields in the file, not zeros.
+- the time comes from `os.date("*t")`, the table form.

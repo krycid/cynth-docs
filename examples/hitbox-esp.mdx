@@ -1,29 +1,34 @@
 ---
-title: "Hitbox ESP"
-description: "Every enemy's hitbox capsules in the world, coloured by part, with head-shot damage through walls."
+title: "hitbox esp"
+description: "every enemy's hitbox capsules in the world, coloured by part, with head shot damage through walls."
 ---
 
-Draws the hitbox capsules of every enemy, only the parts you pick: the head in one colour (pulsing by default) and every other part in another. Over each head it writes what a shot from your eyes would do, through walls, in red when it would kill.
+draws the hitbox capsules of every enemy, only the parts you pick: the head in one colour (pulsing by default) and every
+other part in another. over each head it writes what a shot from your eyes would do through walls, in red when it would
+kill.
 
-**It uses:** [`player:hitboxes`](/api/game#playerhitboxes), [`player:hitbox`](/api/game#playerhitbox-part), [`player:damage`](/api/game#playerdamage-part), [`canvas.world_line`](/api/canvas#canvas-world_line-x1-y1-z1-x2-y2-z2-colour-thickness), [`canvas.world_circle`](/api/canvas#canvas-world_circle-x-y-z-radius-colour-thickness-segments), [`element:swatch`](/api/menu#elementswatch-colour-mode), [`group:choices`](/api/menu#groupchoices-label-options-picked).
+it uses [`player:hitboxes`](/api/game#playerhitboxes), [`player:hitbox`](/api/game#playerhitbox),
+[`player:damage`](/api/game#playerdamage), [`canvas.world_line`](/api/canvas#world_line),
+[`canvas.world_circle`](/api/canvas#world_circle), [`element:swatch`](/api/menu#elementswatch) and
+[`group:choices`](/api/menu#groupchoices).
 
-Save it as `C:\cynth\lua\hitbox_esp.lua` and load it from **Settings → Lua**. Its controls go in the **Examples** tab.
+save it as `c:\cynth\lua\hitbox_esp.lua` and load it from settings > lua. its controls go in the examples tab.
 
 ```lua hitbox_esp.lua
 -- hitbox_esp.lua
--- Every enemy's hitbox capsules drawn in the world, the parts you
--- pick, coloured by part - and what your weapon would do to each
--- head through walls, written over it (red when it kills).
+-- every enemy's hitbox capsules drawn in the world, the parts you
+-- pick, coloured by part, and what your weapon would do to each
+-- head through walls, written over it (red when it kills)
 
-local group = menu.tab("Examples"):group("Hitboxes")
+local group = menu.tab("examples"):group("hitboxes")
 
-local enabled = group:toggle({ "Hitbox ESP", id = "hb_on" }, true)
+local enabled = group:toggle({ "hitbox esp", id = "hb_on" }, true)
 local head_colour = enabled:swatch(colour(235, 90, 90), "pulse")
 local body_colour = enabled:swatch(colour(235, 235, 240))
 local show_damage = group:toggle(
-    { "Head damage", id = "hb_damage" }, true)
+    { "head damage", id = "hb_damage" }, true)
 
-local parts = group:choices({ "Parts", id = "hb_parts" }, {
+local parts = group:choices({ "parts", id = "hb_parts" }, {
     "head", "neck", "chest", "stomach",
     "pelvis", "arms", "legs", "feet",
 }, { "head", "chest", "stomach", "pelvis" })
@@ -33,8 +38,8 @@ local red, white = colour(235, 90, 90), colour(235, 235, 240)
 -- a player's name -> what a head shot would do, from the last tick
 local damage = {}
 
--- p:damage runs the game's bullet: only on its thread, and 16 a
--- listener across every script - this one asks for 8 at most
+-- p:damage runs the game's bullet, so only on its thread.
+-- this asks for 8 at most each tick
 cynth.on("tick", function()
     damage = {}
 
@@ -96,9 +101,11 @@ cynth.on("frame", function()
 end)
 ```
 
-## How it works
+## how it works
 
-- `player:hitboxes()` reads the game when asked and works in any listener. `player:damage` runs the game's bullet, so it's only allowed on the game's thread, in the `"tick"` listener.
-- Simulated shots are capped at **16** per listener across every script. This one takes 8 at most, to leave room for others.
-- `parts:has(h.part)` checks a `choices` control against a hitbox's part name: `"head"`, `"neck"`, `"chest"`, `"stomach"`, `"pelvis"`, `"arms"`, `"legs"` or `"feet"`.
-- `canvas.world_circle` lies flat, so each ring is a level slice through the capsule's middle, not one turned with the capsule.
+- `player:hitboxes()` reads the game when asked and works in any listener. `player:damage` runs the game's bullet, so it
+  only works on the game's thread, in the `"tick"` listener. it asks for 8 at most each tick.
+- `parts:has(h.part)` checks a `choices` control against a hitbox's part: `"head"`, `"neck"`, `"chest"`, `"stomach"`,
+  `"pelvis"`, `"arms"`, `"legs"` or `"feet"`.
+- `canvas.world_circle` lies flat, so each ring is a level slice through the capsule's middle, not one turned with the
+  capsule.

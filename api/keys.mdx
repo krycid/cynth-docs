@@ -1,93 +1,78 @@
 ---
 title: "keys"
-description: "Keyboard and mouse state, with edge detection."
+description: "keyboard and mouse state, with presses and releases."
 ---
 
-**Call from a frame listener.** Edges (`pressed`/`released`) are sampled
-against the previous frame, so they're only meaningful inside
-[`cynth.on("frame", fn)`](/api/cynth#cynth-on-event-fn). Always gate on
-[`keys.typing()`](#keys-typing) before reading hotkeys so chat/console input
-doesn't trigger them.
-
-## Functions
-
-### `keys.down(key)`
-
-<ResponseField name="returns" type="boolean">
-  `true` if `key` is held right now, respecting game focus and chat.
-</ResponseField>
-
-### `keys.pressed(key)`
-
-<ResponseField name="returns" type="boolean">
-  Rising edge: not down last frame, down this frame.
-</ResponseField>
-
-### `keys.released(key)`
-
-<ResponseField name="returns" type="boolean">
-  Falling edge: down last frame, not down this frame.
-</ResponseField>
-
-### `keys.name(key)`
-
-<ParamField path="key" type="string | integer" required />
-
-<ResponseField name="returns" type="string">
-  Uppercase display name, e.g. `"MOUSE5"`, `"SPACE"`, `"A"`.
-</ResponseField>
-
-### `keys.typing()`
-
-<ResponseField name="returns" type="boolean">
-  `true` while chat or the game console is open — a good guard before you
-  check keys for your own hotkeys.
-</ResponseField>
-
-### `keys.cursor()`
-
-<ResponseField name="returns" type="x, y: number">
-  Mouse position in screen pixels.
-</ResponseField>
-
-## Accepted key values
-
-A `key` argument is either a Windows virtual-key code (`1–255`) or one of
-these names (case-insensitive):
-
-### Letters & digits
-
-`a`..`z`, `0`..`9`
-
-### Function keys
-
-`f1`..`f24`
-
-### Mouse
-
-`mouse1`, `mouse2`, `mouse3`, `mouse4`, `mouse5`
-
-### Named
-
-`space`, `enter`, `tab`, `escape`, `backspace`, `shift`, `ctrl`, `alt`,
-`lshift`, `rshift`, `lctrl`, `rctrl`, `lalt`, `ralt`, `capslock`, `insert`,
-`delete`, `home`, `end`, `pageup`, `pagedown`, `up`, `down`, `left`, `right`
-
-### Numpad
-
-`num0`..`num9`, `add`, `subtract`, `multiply`, `divide`, `decimal`,
-`numlock`, `scrolllock`, `pause`
-
-### Punctuation
-
-`semicolon`, `plus`, `comma`, `minus`, `period`, `slash`, `tilde`,
-`lbracket`, `backslash`, `rbracket`, `quote`
+check keys in a [`frame`](/api/cynth#on) listener. `pressed` and `released` compare this frame with the last one. check
+[`keys.typing`](#typing) first, so typing in chat or the console doesn't set off your hotkeys.
 
 ```lua
 cynth.on("frame", function()
     if keys.typing() then return end
+
     if keys.pressed("mouse5") then
         cynth.chat("mouse5 clicked")
     end
 end)
 ```
+
+## down
+
+```lua
+keys.down(key)
+```
+
+`true` while the key is held. it respects game focus and chat.
+
+## pressed
+
+```lua
+keys.pressed(key)
+```
+
+`true` on the frame the key goes down: up last frame, down this frame.
+
+## released
+
+```lua
+keys.released(key)
+```
+
+`true` on the frame the key comes up: down last frame, up this frame.
+
+## name
+
+```lua
+keys.name(key)
+```
+
+returns the key's display name. it comes back in capital letters, so `keys.name("space")` gives space in capitals.
+
+## typing
+
+```lua
+keys.typing()
+```
+
+`true` while chat or the game's console is open.
+
+## cursor
+
+```lua
+keys.cursor()
+```
+
+returns the mouse's position on screen, as `x, y` in pixels.
+
+## key names
+
+a `key` is a windows virtual-key code from 1 to 255, or one of these names, in any case:
+
+| kind | names |
+| --- | --- |
+| letters and digits | `a` to `z`, `0` to `9` |
+| function keys | `f1` to `f24` |
+| mouse | `mouse1`, `mouse2`, `mouse3`, `mouse4`, `mouse5` |
+| named | `space`, `enter`, `tab`, `escape`, `backspace`, `shift`, `ctrl`, `alt`, `lshift`, `rshift`, `lctrl`, `rctrl`, `lalt`, `ralt`, `capslock`, `insert`, `delete`, `home`, `end`, `pageup`, `pagedown`, `up`, `down`, `left`, `right` |
+| numpad | `num0` to `num9`, `add`, `subtract`, `multiply`, `divide`, `decimal`, `numlock`, `scrolllock`, `pause` |
+| punctuation | `semicolon`, `plus`, `comma`, `minus`, `period`, `slash`, `tilde`, `lbracket`, `backslash`, `rbracket`, `quote` |

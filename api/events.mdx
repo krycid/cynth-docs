@@ -1,11 +1,11 @@
 ---
-title: "Common events"
-description: "Frequently used CS2 engine events and their payload fields."
+title: "game events"
+description: "the cs2 game events scripts use most, and their fields."
 ---
 
-Catalogue of the CS2 engine events most scripts care about, with the fields
-you can read off the [`cynth.event`](/api/game#event-userdata-cynth-event)
-userdata. Subscribe with [`game.on(name, fn)`](/api/game#game-on-name-fn).
+the game events scripts use most, with the fields you read off the [event](/api/game#event-objects). listen with
+[`game.on`](/api/game#on). it takes any event the game sends, so for one that isn't listed here, listen to it anyway and
+read the fields you expect with `e:int`, `e:text` and `e:player`.
 
 ```lua
 game.on("player_death", function(e)
@@ -14,278 +14,270 @@ game.on("player_death", function(e)
 end)
 ```
 
-<Note>
-  Any event the game emits is accepted by `game.on` — this page is a
-  curated list of the ones scripts hook most often. If an event you need
-  isn't listed, try `game.on(name, ...)` anyway and print its payload with
-  `e:int`/`e:text`/`e:player` to discover the fields.
-</Note>
+## players
 
-## Players
+### player_spawn
 
-### `player_spawn`
-
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
-| `userid` | `e:player("userid")` | Who spawned. |
+| `userid` | `e:player("userid")` | who spawned |
 
-### `player_death`
+### player_death
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
-| `userid` | `e:player("userid")` | The victim. |
-| `attacker` | `e:player("attacker")` | May equal victim (suicide, world damage). |
-| `assister` | `e:player("assister")` | May be `nil`. |
-| `assistedflash` | `e:bool("assistedflash")` | Assister flashed the victim. |
-| `weapon` | `e:text("weapon")` | Short name, e.g. `"ak47"`. |
+| `userid` | `e:player("userid")` | the victim |
+| `attacker` | `e:player("attacker")` | can be the victim (suicide, world damage) |
+| `assister` | `e:player("assister")` | can be `nil` |
+| `assistedflash` | `e:bool("assistedflash")` | the assister flashed the victim |
+| `weapon` | `e:text("weapon")` | short name, like `"ak47"` |
 | `headshot` | `e:bool("headshot")` | |
-| `penetrated` | `e:int("penetrated")` | Wallbang penetration count. |
-| `noscope` | `e:bool("noscope")` | Sniper fired unscoped. |
-| `thrusmoke` | `e:bool("thrusmoke")` | Shot through smoke. |
-| `attackerblind` | `e:bool("attackerblind")` | Attacker was flashed. |
-| `distance` | `e:float("distance")` | Metres. |
+| `penetrated` | `e:int("penetrated")` | how many things the bullet went through |
+| `noscope` | `e:bool("noscope")` | a sniper fired unscoped |
+| `thrusmoke` | `e:bool("thrusmoke")` | shot through smoke |
+| `attackerblind` | `e:bool("attackerblind")` | the attacker was flashed |
+| `distance` | `e:float("distance")` | in metres |
 
-### `player_hurt`
+### player_hurt
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
-| `userid` | `e:player("userid")` | Victim. |
+| `userid` | `e:player("userid")` | the victim |
 | `attacker` | `e:player("attacker")` | |
-| `health` | `e:int("health")` | Victim's HP **after** the hit. |
-| `armor` | `e:int("armor")` | After. |
+| `health` | `e:int("health")` | the victim's health after the hit |
+| `armor` | `e:int("armor")` | armour after the hit |
 | `weapon` | `e:text("weapon")` | |
 | `dmg_health` | `e:int("dmg_health")` | |
 | `dmg_armor` | `e:int("dmg_armor")` | |
-| `hitgroup` | `e:int("hitgroup")` | See [hitgroup values](#hitgroup-values). |
+| `hitgroup` | `e:int("hitgroup")` | see [hitgroup values](#hitgroup-values) |
 
-### `player_blind`
+### player_blind
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
-| `userid` | `e:player("userid")` | Who got flashed. |
-| `attacker` | `e:player("attacker")` | Who threw it. |
-| `blind_duration` | `e:float("blind_duration")` | Seconds. |
+| `userid` | `e:player("userid")` | who got flashed |
+| `attacker` | `e:player("attacker")` | who threw it |
+| `blind_duration` | `e:float("blind_duration")` | in seconds |
 
-### `player_team`
+### player_team
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
 | `userid` | `e:player("userid")` | |
-| `team` | `e:int("team")` | New team. 2 T, 3 CT, 1 spec. |
+| `team` | `e:int("team")` | the new team, see [team values](#team-values) |
 | `oldteam` | `e:int("oldteam")` | |
-| `silent` | `e:bool("silent")` | Suppressed from chat. |
+| `silent` | `e:bool("silent")` | kept out of chat |
 | `isbot` | `e:bool("isbot")` | |
 
-### `player_connect_full`, `player_disconnect`
+### player_connect_full, player_disconnect
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
 | `userid` | `e:player("userid")` | |
-| `reason` | `e:int("reason")` | Disconnect only. |
-| `name` | `e:text("name")` | Disconnect only. |
+| `reason` | `e:int("reason")` | disconnect only |
+| `name` | `e:text("name")` | disconnect only |
 
-### `player_chat`
+### player_chat
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
-| `teamonly` | `e:bool("teamonly")` | `true` for team chat. |
-| `userid` | `e:player("userid")` | Sender. |
-| `text` | `e:text("text")` | Message. |
+| `teamonly` | `e:bool("teamonly")` | `true` for team chat |
+| `userid` | `e:player("userid")` | who sent it |
+| `text` | `e:text("text")` | the message |
 
-### `player_jump`, `player_footstep`
+### player_jump, player_footstep
 
-Only field: `userid` (via `e:player("userid")`).
+the only field is `userid`, read with `e:player("userid")`.
 
-### `player_falldamage`
+### player_falldamage
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
 | `userid` | `e:player("userid")` | |
 | `damage` | `e:float("damage")` | |
 
-### `player_ping`
+### player_ping
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
-| `userid` | `e:player("userid")` | Who pinged. |
+| `userid` | `e:player("userid")` | who pinged |
 | `entityid` | `e:int("entityid")` | |
-| `x`, `y`, `z` | `e:float(name)` | World position. |
-| `urgent` | `e:bool("urgent")` | Double-tap ping. |
+| `x`, `y`, `z` | `e:float(name)` | where in the world |
+| `urgent` | `e:bool("urgent")` | a double-tap ping |
 
-## Rounds
+## rounds
 
-### `round_prestart`, `round_start`, `round_freeze_end`, `round_officially_ended`, `round_poststart`
+### round_prestart, round_start, round_freeze_end, round_officially_ended, round_poststart
 
-- `round_prestart` — fires once at the very start, before freeze-time.
-- `round_start` — live round (may fire after warmup/match-point banners).
-- `round_freeze_end` — freeze time ends, players can move. A reliable
-  "action starts now" signal.
-- `round_end` — win/loss determined (see below).
-- `round_officially_ended` — scoreboard closes, next round about to begin.
+- `round_prestart` fires once at the very start, before freeze time.
+- `round_start` is the live round. it can fire after the warmup and match point banners.
+- `round_freeze_end` fires when freeze time ends and players can move, a good "action starts now" signal.
+- `round_end` fires when the round is won or lost, see below.
+- `round_officially_ended` fires when the scoreboard closes and the next round is about to begin.
 
-**`round_start` fields**
+`round_start` fields:
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
-| `timelimit` | `e:int("timelimit")` | Round length, seconds. |
+| `timelimit` | `e:int("timelimit")` | the round's length, in seconds |
 | `fraglimit` | `e:int("fraglimit")` | |
-| `objective` | `e:text("objective")` | `"BOMB TARGET"`, `"HOSTAGE RESCUE"`, etc. |
+| `objective` | `e:text("objective")` | the map's objective, as text |
 
-### `round_end`
+### round_end
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
-| `winner` | `e:int("winner")` | 2 T, 3 CT. |
-| `reason` | `e:int("reason")` | See round-end reason codes below. |
-| `message` | `e:text("message")` | Localization token, e.g. `"#SFUI_Notice_Terrorists_Win"`. |
-| `legacy` | `e:int("legacy")` | Legacy reason id. |
+| `winner` | `e:int("winner")` | 2 t, 3 ct |
+| `reason` | `e:int("reason")` | see the reasons below |
+| `message` | `e:text("message")` | the game's localization token for the round's message |
+| `legacy` | `e:int("legacy")` | the old reason number |
 | `nomusic` | `e:int("nomusic")` | |
 
-Common `reason` values:
+common `reason` values:
 
-| Value | Meaning |
+| value | meaning |
 | --- | --- |
-| 1 | Target bombed |
-| 7 | Bomb defused |
-| 8 | CTs win (eliminated T) |
-| 9 | Ts win (eliminated CT) |
-| 10 | Draw |
-| 11 | All hostages rescued |
-| 12 | Time ran out, CT win |
-| 16 | Game commencing |
+| 1 | target bombed |
+| 7 | bomb defused |
+| 8 | cts win, the ts were eliminated |
+| 9 | ts win, the cts were eliminated |
+| 10 | draw |
+| 11 | all hostages rescued |
+| 12 | time ran out, cts win |
+| 16 | game commencing |
 
-### `round_announce_match_start`, `round_announce_last_round_half`, `round_announce_final`, `round_announce_match_point`, `round_announce_warmup`
+### round_announce_match_start, round_announce_last_round_half, round_announce_final, round_announce_match_point, round_announce_warmup
 
-No meaningful payload — fire to mark these moments in the match.
+no fields worth reading. they mark these moments in the match.
 
-## Bomb
+## bomb
 
-### `bomb_beginplant`, `bomb_abortplant`
+### bomb_beginplant, bomb_abortplant
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
-| `userid` | `e:player("userid")` | Planter. |
-| `site` | `e:int("site")` | Bombsite index, as the game describes it. Whether it's the site's entity index isn't verified. |
+| `userid` | `e:player("userid")` | the planter |
+| `site` | `e:int("site")` | the bombsite index, as the game describes it. whether it's the site's entity index isn't verified |
 
-### `bomb_planted`, `bomb_defused`, `bomb_exploded`
+### bomb_planted, bomb_defused, bomb_exploded
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
-| `userid` | `e:player("userid")` | Planter / defuser. |
+| `userid` | `e:player("userid")` | the planter or defuser |
 | `site` | `e:int("site")` | |
 
-### `bomb_begindefuse`, `bomb_abortdefuse`
+### bomb_begindefuse, bomb_abortdefuse
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
 | `userid` | `e:player("userid")` | |
-| `haskit` | `e:bool("haskit")` | `begindefuse` only. |
+| `haskit` | `e:bool("haskit")` | `bomb_begindefuse` only |
 
-### `bomb_pickup`, `bomb_dropped`
+### bomb_pickup, bomb_dropped
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
 | `userid` | `e:player("userid")` | |
-| `entindex` | `e:int("entindex")` | `dropped` only. |
+| `entindex` | `e:int("entindex")` | `bomb_dropped` only |
 
-## Weapons
+## weapons
 
-### `weapon_fire`
+### weapon_fire
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
-| `userid` | `e:player("userid")` | Shooter. |
-| `weapon` | `e:text("weapon")` | Short name. |
+| `userid` | `e:player("userid")` | the shooter |
+| `weapon` | `e:text("weapon")` | short name |
 | `silenced` | `e:bool("silenced")` | |
 
-### `weapon_reload`, `weapon_zoom`, `inspect_weapon`
+### weapon_reload, weapon_zoom, inspect_weapon
 
-Only field: `userid`.
+the only field is `userid`.
 
-### `weapon_fire_on_empty`
+### weapon_fire_on_empty
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
 | `userid` | `e:player("userid")` | |
 | `weapon` | `e:text("weapon")` | |
 
-## Items
+## items
 
-### `item_pickup`, `item_equip`, `item_remove`
+### item_pickup, item_equip, item_remove
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
 | `userid` | `e:player("userid")` | |
-| `item` | `e:text("item")` | Short name, e.g. `"ak47"`. |
-| `defindex` | `e:int("defindex")` | Item-def index. |
-| `silent` | `e:bool("silent")` | `item_pickup` only. |
+| `item` | `e:text("item")` | short name, like `"ak47"` |
+| `defindex` | `e:int("defindex")` | the item definition index |
+| `silent` | `e:bool("silent")` | `item_pickup` only |
 
-`item_equip` has additional fields: `canzoom`, `hassilencer`, `issilenced`,
-`hastracers`, `weptype`, `ispainted` — read with the matching accessor.
+`item_equip` also has `canzoom`, `hassilencer`, `issilenced`, `hastracers`, `weptype` and `ispainted`, read with the
+matching method.
 
-### `defuser_pickup`, `defuser_dropped`
+### defuser_pickup, defuser_dropped
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
-| `entityid` | `e:int("entityid")` | The defuse kit's entity. |
-| `userid` | `e:player("userid")` | `defuser_pickup` only. |
+| `entityid` | `e:int("entityid")` | the defuse kit's entity |
+| `userid` | `e:player("userid")` | `defuser_pickup` only |
 
-## Grenades
+## grenades
 
-### `grenade_thrown`
+### grenade_thrown
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
-| `userid` | `e:player("userid")` | Thrower. |
-| `weapon` | `e:text("weapon")` | `"flashbang"`, `"hegrenade"`, etc. |
+| `userid` | `e:player("userid")` | the thrower |
+| `weapon` | `e:text("weapon")` | `"flashbang"`, `"hegrenade"` and so on |
 
-### `smokegrenade_detonate`, `flashbang_detonate`, `hegrenade_detonate`, `molotov_detonate`, `decoy_detonate`
+### smokegrenade_detonate, flashbang_detonate, hegrenade_detonate, molotov_detonate, decoy_detonate
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
-| `userid` | `e:player("userid")` | Thrower. |
-| `entityid` | `e:int("entityid")` | The projectile ent. Not on `molotov_detonate`. |
-| `x`, `y`, `z` | `e:float(name)` | World position of detonation. |
+| `userid` | `e:player("userid")` | the thrower |
+| `entityid` | `e:int("entityid")` | the grenade's entity. not on `molotov_detonate` |
+| `x`, `y`, `z` | `e:float(name)` | where it went off |
 
-### `inferno_startburn`, `inferno_expire`
+### inferno_startburn, inferno_expire
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
 | `entityid` | `e:int("entityid")` | |
-| `x`, `y`, `z` | `e:float(name)` | World position. |
+| `x`, `y`, `z` | `e:float(name)` | where in the world |
 
-### `smokegrenade_expired`
+### smokegrenade_expired
 
-| Field | Accessor | Notes |
+| field | read with | notes |
 | --- | --- | --- |
-| `userid` | `e:player("userid")` | Thrower. |
+| `userid` | `e:player("userid")` | the thrower |
 | `entityid` | `e:int("entityid")` | |
-| `x`, `y`, `z` | `e:float(name)` | World position. |
+| `x`, `y`, `z` | `e:float(name)` | where in the world |
 
-## Hitgroup values
+## hitgroup values
 
-Used in `player_hurt.hitgroup`:
+used in `player_hurt`'s `hitgroup`:
 
-| Value | Where |
+| value | where |
 | --- | --- |
-| 0 | Generic |
-| 1 | Head |
-| 2 | Chest |
-| 3 | Stomach |
-| 4 | Left arm |
-| 5 | Right arm |
-| 6 | Left leg |
-| 7 | Right leg |
-| 8 | Neck |
-| 10 | Gear |
-| 11 | Special |
+| 0 | generic |
+| 1 | head |
+| 2 | chest |
+| 3 | stomach |
+| 4 | left arm |
+| 5 | right arm |
+| 6 | left leg |
+| 7 | right leg |
+| 8 | neck |
+| 10 | gear |
+| 11 | special |
 
-## Team values
+## team values
 
-Used in `player.team` and `player_team.team`:
+used in `player.team` and `player_team`'s `team`:
 
-| Value | Team |
+| value | team |
 | --- | --- |
-| 1 | Spectator |
-| 2 | Terrorist |
-| 3 | Counter-Terrorist |
+| 1 | spectator |
+| 2 | terrorist |
+| 3 | counter-terrorist |
