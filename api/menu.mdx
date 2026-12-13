@@ -427,4 +427,16 @@ a part function can read: `part`, `x`, `y`, `w`, `h`, `bx`, `by`, `bw`, `bh`, `r
 `colors` and `alpha`.
 
 the `media` part also has `elapsed`, `duration` and `levels`, and a method, `p:artwork(x, y, w, h [, rounding [, tint]])`,
-that returns a boolean. fields a part doesn't use read as `nil` or 0.
+that draws its album art and returns `false` when there's none. the `window` part's `p:artwork` draws your account picture
+the same way, for a user section of your own. fields a part doesn't use read as `nil` or 0.
+
+### what cynth draws itself
+
+- a `slider` part's label line ends in cynth's own + and - buttons. `p.room` is the line without them, so draw the
+  value before `p.x + p.room`.
+- the menu's search box comes to the `textbox` part with `p.icon` (a magnifier) and no label. cynth draws its hint
+  and what's typed, so draw only the box and the icon.
+- with `tabs = "side"` there's no title row and no `title` part: the `window` part draws the whole back, a `tab`
+  part is a tab's row down the side (`p.on` for the picked one), a `subtab` part a page's row under it, and the
+  `subtabs` part the room those rows open into. your account's name is
+  [`cynth.username`](/api/cynth#username).
