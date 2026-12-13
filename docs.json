@@ -37,7 +37,7 @@
         "group": "api",
         "pages": [
           "api/cynth",
-          "api/colour",
+          "api/color",
           "api/canvas",
           "api/menu",
           "api/game",
@@ -50,17 +50,6 @@
           "api/maths",
           "api/web",
           "api/require"
-        ]
-      },
-      {
-        "group": "examples",
-        "pages": [
-          "examples/damage-indicator",
-          "examples/movement-hud",
-          "examples/hitbox-esp",
-          "examples/watermark",
-          "examples/move-log",
-          "examples/freecam"
         ]
       }
     ]
@@ -94,6 +83,10 @@
     {
       "source": "/api/overview",
       "destination": "/introduction"
+    },
+    {
+      "source": "/api/colour",
+      "destination": "/api/color"
     }
   ]
 }

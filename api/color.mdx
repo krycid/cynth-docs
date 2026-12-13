@@ -1,0 +1,88 @@
+---
+title: "color"
+description: "make and change packed colors."
+---
+
+a color in cynth is one integer, packed as `0xrrggbbaa`. everything that takes a color wants this integer: the
+canvas, `menu.accent()`, control defaults and design palettes.
+
+`color` is a function that packs one, and a table of helpers.
+
+## color
+
+```lua
+color(r, g, b [, a])
+```
+
+packs the channels into one color. each is 0 to 255. `a` is 255 when left out.
+
+```lua
+local purple = color(192, 132, 252)       -- opaque
+local faded = color(192, 132, 252, 128)   -- half see-through
+```
+
+## hex
+
+```lua
+color.hex(text)
+```
+
+reads a hex color: `"#rrggbb"`, `"rrggbb"`, `"#rrggbbaa"` or `"rrggbbaa"`. any case works.
+
+```lua
+color.hex("#c084fc")    -- 0xc084fcff
+color.hex("c084fccc")   -- 0xc084fccc
+```
+
+## hsv
+
+```lua
+color.hsv(h, s, v [, a])
+```
+
+makes a color from hue, saturation and value. `h` is in degrees and wraps around, so `-30` is `330`. `s` and `v` go
+from 0 to 1. `a` is 0 to 255, 255 when left out.
+
+```lua
+-- a slow rainbow
+cynth.on("frame", function()
+    local hue = (cynth.time() * 60) % 360
+    canvas.text(10, 10, "rainbow", color.hsv(hue, 0.7, 1))
+end)
+```
+
+## parts
+
+```lua
+color.parts(c)
+```
+
+returns the four channels of `c` as `r, g, b, a`, each 0 to 255.
+
+```lua
+local r, g, b, a = color.parts(0xc084fcff)
+```
+
+## alpha
+
+```lua
+color.alpha(c, a)
+```
+
+returns `c` with its alpha set to `a`, 0 to 255. a value outside that is clamped, and a fraction is rounded.
+
+```lua
+local dim = color.alpha(color.hex("#c084fc"), 80)
+```
+
+## mix
+
+```lua
+color.mix(a, b, t)
+```
+
+blends `a` into `b`, channel by channel. `t` goes from 0 (`a`) to 1 (`b`).
+
+```lua
+local mid = color.mix(color.hex("#000000"), color.hex("#c084fc"), 0.5)
+```

@@ -111,8 +111,6 @@ for _, name in ipairs(moves) do
 end
 ```
 
-the [move log](/examples/move-log) example is a whole script built on them.
-
 ## sound
 
 ```lua
@@ -131,15 +129,15 @@ cynth.sound("sounds/ui/coin_pickup_01", 70)
 ## chat
 
 ```lua
-cynth.chat(text [, colour])
+cynth.chat(text [, color])
 ```
 
 writes a line in your chat as `cynth » text`. only you see it. to talk in the match's chat, use
-[`game.say`](/api/game#say). `colour` is a packed [colour](/api/colour). returns `false` for empty text, or when too
+[`game.say`](/api/game#say). `color` is a packed [color](/api/color). returns `false` for empty text, or when too
 many lines go out at once.
 
 ```lua
-cynth.chat("hello", colour.hex("#c084fc"))
+cynth.chat("hello", color.hex("#c084fc"))
 ```
 
 ## notify
@@ -149,7 +147,7 @@ cynth.notify(text [, accent])
 ```
 
 posts a notification to cynth's own notification panel, the one its features use. `accent` is shown after `text` in
-the menu's accent colour. cynth puts the space between them, so don't end `text` with one.
+the menu's accent color. cynth puts the space between them, so don't end `text` with one.
 
 it shows from the next frame, in or out of a match, and works from any listener. control characters become spaces,
 broken utf-8 becomes `?`, and long text is cut. returns `false` when both parts are empty, or when too many are

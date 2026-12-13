@@ -12,7 +12,7 @@ control values are saved in cynth's configs. use [`store`](/api/store) for data 
 local group = menu.tab("scripts"):group("demo")
 local on = group:toggle("enabled", true)
 local size = group:slider("size", 1, 40, 12, 0, " px")
-local tint = group:colour("tint", colour.hex("#c084fc"))
+local tint = group:color("tint", color.hex("#c084fc"))
 local mode = group:choice("mode", { "off", "friendly", "all" }, "friendly")
 local bind = group:hotkey("toggle bind", "mouse5", "toggle")
 
@@ -76,7 +76,7 @@ local tint = view:toggle({ "tint the view", id = "tint" }, false)
 menu.accent()
 ```
 
-returns the menu's accent colour: the user's, or the current design's.
+returns the menu's accent color: the user's, or the current design's.
 
 ## tab:group
 
@@ -133,28 +133,28 @@ group:choices(label, options [, picked])
 
 a dropdown with any number of picks. `picked` is a list of texts or indexes.
 
-## group:colour
+## group:color
 
 ```lua
-group:colour(label [, colour [, mode]])
+group:color(label [, color [, mode]])
 ```
 
-a colour picker, `0xffffffff` by default. `mode` is the animation it starts with: `"static"` (the default), `"pulse"`
-or `"rotate"`. the picker has cynth's own static, pulse and rotate tabs: a pulse goes to a second colour and back, and
-a rotate turns round the colour wheel. the animation is saved with the colour.
+a color picker, `0xffffffff` by default. `mode` is the animation it starts with: `"static"` (the default), `"pulse"`
+or `"rotate"`. the picker has cynth's own static, pulse and rotate tabs: a pulse goes to a second color and back, and
+a rotate turns round the color wheel. the animation is saved with the color.
 
 | member | access | notes |
 | --- | --- | --- |
-| `value` | read, write | the colour right now, so an animation's current frame. setting it sets the colour as picked |
-| `base` | read | the colour as picked |
+| `value` | read, write | the color right now, so an animation's current frame. setting it sets the color as picked |
+| `base` | read | the color as picked |
 | `mode` | read, write | `"static"`, `"pulse"` or `"rotate"` |
 | `speed` | read, write | cycles a second, 0.05 to 3 |
 
 ```lua
-local accent = group:colour("accent", colour(181, 150, 235), "rotate")
+local accent = group:color("accent", color(181, 150, 235), "rotate")
 
 cynth.on("frame", function()
-    canvas.rect_fill(20, 20, 120, 4, accent.value)   -- turns round the colour wheel
+    canvas.rect_fill(20, 20, 120, 4, accent.value)   -- turns round the color wheel
 end)
 ```
 
@@ -247,7 +247,7 @@ every control returns a `cynth.element`.
 | `visible` | read, write | boolean | hides the row without removing it. hiding a section hides its rows |
 | `label` | read, write | string | renames the row. the value stays where the config keeps it. a section has `name` instead, and a `label` or `divider` control's text is its `value` |
 | `id` | read | string or nil | the id it was made with, see [labels and ids](#labels-and-ids) |
-| `kind` | read | string | `"toggle"`, `"slider"`, `"choice"`, `"choices"`, `"colour"`, `"textbox"`, `"button"`, `"label"`, `"hotkey"`, `"divider"`, `"section"`, `"list"` or `"folder"` |
+| `kind` | read | string | `"toggle"`, `"slider"`, `"choice"`, `"choices"`, `"color"`, `"textbox"`, `"button"`, `"label"`, `"hotkey"`, `"divider"`, `"section"`, `"list"` or `"folder"` |
 | `options` | read, write | list of strings | `choice`, `choices` and `list` only, see [changing options](#changing-options) |
 
 two handles to the same control are equal with `==`.
@@ -258,7 +258,7 @@ two handles to the same control are equal with `==`.
 | `slider` | number, a whole number when `decimals` is 0 |
 | `choice` | string, the picked option. `index` reads and sets it by number, from 1 |
 | `choices` | list of strings. `element:has(option)` tells whether an option is picked |
-| `colour` | integer, the colour right now. also `base`, `mode` and `speed`, see [`group:colour`](#groupcolour) |
+| `color` | integer, the color right now. also `base`, `mode` and `speed`, see [`group:color`](#groupcolor) |
 | `textbox` | string |
 | `label` | string |
 | `hotkey` | boolean, settable only in `"toggle"` mode. `key` (string or nil) and `mode` read and set the bind |
@@ -328,19 +328,19 @@ local glow_size = group:slider("glow size", 1, 20, 6):show_while(glow_style, "so
 ## element:swatch
 
 ```lua
-element:swatch([colour [, mode]])
+element:swatch([color [, mode]])
 ```
 
-hangs a colour swatch off the right end of a `toggle`, `choice` or `choices` row, like cynth's own rows have. a
-dropdown is narrowed to make room. `colour` is `0xffffffff` and `mode` is `"static"` by default.
+hangs a color swatch off the right end of a `toggle`, `choice` or `choices` row, like cynth's own rows have. a
+dropdown is narrowed to make room. `color` is `0xffffffff` and `mode` is `"static"` by default.
 
-returns a `colour` element of its own, like [`group:colour`](#groupcolour)'s, with its modes. a config keeps its value
+returns a `color` element of its own, like [`group:color`](#groupcolor)'s, with its modes. a config keeps its value
 by its row's label or id and its place on the row.
 
 ```lua
 local glow = group:toggle({ "glow", id = "glow" }, true)
-local inner = glow:swatch(colour(181, 150, 235), "rotate")
-local outer = glow:swatch(colour(235, 235, 240))
+local inner = glow:swatch(color(181, 150, 235), "rotate")
+local outer = glow:swatch(color(235, 235, 240))
 ```
 
 ## element:on_submit
@@ -377,11 +377,11 @@ function gets a [`cynth.menu_part`](#the-part-argument).
 ```lua
 menu.design({
     name = "my theme",
-    palette = { accent = colour.hex("#c084fc") },
+    palette = { accent = color.hex("#c084fc") },
     layout = { tabs = "side", font = "smooth" },
 
     checkbox = function(p)
-        canvas.rect_fill(p.bx, p.by, p.bw, p.bh, p.on and p.colours.accent or 0x00000080, 4)
+        canvas.rect_fill(p.bx, p.by, p.bw, p.bh, p.on and p.colors.accent or 0x00000080, 4)
         canvas.text(p.bx + p.bw + 6, p.by, p.label, 0xffffffff, { size = 12 })
     end,
 })
@@ -424,7 +424,7 @@ tables inside the layout:
 
 a part function can read: `part`, `x`, `y`, `w`, `h`, `bx`, `by`, `bw`, `bh`, `room`, `label`, `text`, `value`,
 `hover`, `on`, `hovered`, `held`, `open`, `active`, `warn`, `multi`, `panel`, `pill`, `index`, `count`, `icon`,
-`colours` and `alpha`.
+`colors` and `alpha`.
 
 the `media` part also has `elapsed`, `duration` and `levels`, and a method, `p:artwork(x, y, w, h [, rounding [, tint]])`,
 that returns a boolean. fields a part doesn't use read as `nil` or 0.

@@ -29,7 +29,7 @@ has it. `nil` when cynth has no setting of that name.
 | whole number | integer. a dropdown's value is its option's place, counted from 0, the way configs save it |
 | number | number |
 | text | string |
-| colour | integer, a packed [colour](/api/colour) |
+| color | integer, a packed [color](/api/color) |
 
 ## set
 
@@ -43,7 +43,7 @@ sets a setting the way cynth's menu would, with what its control takes:
 - a slider takes a number. it's held inside the slider's range, and a whole number slider rounds it.
 - a dropdown takes an option's place counted from 0, held inside the options, or an option's name in any case.
 - a text box takes text. control characters are taken out and it's cut to the box's length.
-- a colour takes a packed colour.
+- a color takes a packed color.
 
 returns `true` when the setting changed, and `false` when it already held that value. it raises an error when:
 
@@ -74,7 +74,7 @@ what cynth knows about a setting, or `nil` when it has none of that name.
 
 | key | type | notes |
 | --- | --- | --- |
-| `kind` | string | `"toggle"`, `"whole"`, `"number"`, `"text"` or `"colour"` |
+| `kind` | string | `"toggle"`, `"whole"`, `"number"`, `"text"` or `"color"` |
 | `listed` | boolean | a menu control edits it, so it can be set |
 | `locked` | boolean | the menu has its control greyed out |
 | `label` | string or nil | the control's label, only when `listed` |

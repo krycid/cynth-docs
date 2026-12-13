@@ -38,7 +38,7 @@ save this as `c:\cynth\lua\hello.lua` and load it.
 local tab = menu.tab("scripts")
 local group = tab:group("hello")
 local on = group:toggle("show hello", true)
-local hue = group:colour("colour", colour(192, 132, 252, 255))
+local hue = group:color("color", color(192, 132, 252, 255))
 
 -- every frame, while the toggle is on
 cynth.on("frame", function()

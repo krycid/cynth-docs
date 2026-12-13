@@ -256,12 +256,12 @@ its weapon data comes with it. each field is `nil` when this version of the game
 
 | key | type | notes |
 | --- | --- | --- |
-| `damage` | integer | a bullet's damage before range, hit group and armour |
+| `damage` | integer | a bullet's damage before range, hit group and armor |
 | `range` | number | the farthest a bullet goes, in units |
 | `range_modifier` | number | the share of damage kept for every 500 units travelled |
 | `penetration` | number | its power through surfaces |
 | `headshot_multiplier` | number | |
-| `armour_ratio` | number | |
+| `armor_ratio` | number | |
 | `bullets` | integer | bullets per shot, a shotgun's pellets |
 | `max_speed`, `max_speed_alt` | number | your top speed holding it, in its first and second firing mode (scoped, for a sniper) |
 | `zoom_levels` | integer | |
@@ -321,12 +321,10 @@ cynth.on("frame", function()
     local m = game.movement()
 
     if m and m.slowdown and m.slowdown < 1 then
-        canvas.text(20, 220, ("slowed: %.0f%% speed"):format(m.slowdown * 100), colour(235, 90, 90))
+        canvas.text(20, 220, ("slowed: %.0f%% speed"):format(m.slowdown * 100), color(235, 90, 90))
     end
 end)
 ```
-
-the [movement hud](/examples/movement-hud) example is a whole script built on it.
 
 ## traces
 
@@ -430,7 +428,7 @@ taser), or the game's bullet wasn't found. otherwise:
 
 | key | type | notes |
 | --- | --- | --- |
-| `damage` | number | what it does to the first player it reaches, hit group and armour counted. 0 when it reaches nobody |
+| `damage` | number | what it does to the first player it reaches, hit group and armor counted. 0 when it reaches nobody |
 | `player` | `cynth.player` or nil | that player, only one cynth lists |
 | `part` | string or nil | the [part](#hitbox-parts) it reaches on them |
 
@@ -455,8 +453,6 @@ cynth.on("tick", function(cmd)
 end)
 ```
 
-the [damage indicator](/examples/damage-indicator) example is a whole script built on it.
-
 ## console variables
 
 ### convar
@@ -466,7 +462,7 @@ game.convar(name [, kind])
 ```
 
 reads one of the game's console variables. `name` is letters, digits, `_` and `.`. returns its value, or `nil` when the
-game has no such variable or it's a kind cynth doesn't read (a colour, a vector).
+game has no such variable or it's a kind cynth doesn't read (a color, a vector).
 
 `kind` is `"toggle"`, `"whole"` or `"number"`, how to read it. it's only needed when cynth can't tell a variable's kind
 in this version of the game. reading without it then raises an error that says so.
@@ -483,7 +479,7 @@ number for a number variable. a value outside the variable's range is held to it
 - the value is written straight in. the game isn't told and none of its change callbacks run. only your game's copy
   changes.
 - it goes back to what it was when the last script that changed it stops (unloaded, or stopped by an error).
-- 64 bit whole numbers, text, colours and vectors can't be written. to set a text variable, run it as a command with
+- 64 bit whole numbers, text, colors and vectors can't be written. to set a text variable, run it as a command with
   [`game.command`](#command).
 - it raises an error when the game has no such variable, the value is the wrong kind, or cynth can't tell kinds in this
   version of the game.
@@ -500,7 +496,7 @@ game has no such variable. works in any listener.
 | key | type | notes |
 | --- | --- | --- |
 | `name` | string | |
-| `kind` | string or nil | `"toggle"`, `"whole"`, `"number"` or `"text"`, as `game.convar` reads it. `nil` for a kind cynth doesn't read (a colour, a vector) |
+| `kind` | string or nil | `"toggle"`, `"whole"`, `"number"` or `"text"`, as `game.convar` reads it. `nil` for a kind cynth doesn't read (a color, a vector) |
 | `type` | integer or nil | the game's own number for the variable's type. `nil` when cynth can't tell kinds in this version of the game |
 | `value` | any or nil | its value now, as `game.convar` gives it |
 | `default` | any or nil | the value the game ships it with |
@@ -632,8 +628,7 @@ with it again. `game.reset_camera()` and unloading let it go too.
 - the game holds your view's pitch to -89 to 89. if the hold starts with you looking almost straight up or down, the
   camera turns only a little at a time toward that end.
 - your commands are built from your view, so they carry the held angles, give or take the mouse's turn since the last
-  view. for exactly the held angles, hold `cmd.pitch` and `cmd.yaw` in a `"tick"` listener too, like the
-  [freecam](/examples/freecam) does.
+  view. for exactly the held angles, hold `cmd.pitch` and `cmd.yaw` in a `"tick"` listener too.
 
 ### camera
 
@@ -673,8 +668,6 @@ cynth.on("frame", function()
     end
 end)
 ```
-
-the [freecam](/examples/freecam) example is a whole script built on `game.move_camera` and `game.hold_view`.
 
 ## screen effects
 
@@ -730,7 +723,7 @@ a `cynth.player`. two of the same player are equal with `==`. get players again 
 | `health` | integer | |
 | `max_health` | integer | |
 | `alive` | boolean | |
-| `armour` | integer | |
+| `armor` | integer | |
 | `helmet` | boolean | |
 | `defuser` | boolean | has a defuse kit |
 | `weapon` | string | the weapon's short name |
@@ -760,8 +753,8 @@ every field is read-only.
 | `player:hitboxes()` | see [below](#playerhitboxes) |
 | `player:hitbox(part)` | see [below](#playerhitbox) |
 | `player:damage(part)` | see [below](#playerdamage) |
-| `player:add_text(text [, colour [, side]])` | see [esp additions](#esp-additions) |
-| `player:add_bar(amount [, colour [, side]])` | see [esp additions](#esp-additions) |
+| `player:add_text(text [, color [, side]])` | see [esp additions](#esp-additions) |
+| `player:add_bar(amount [, color [, side]])` | see [esp additions](#esp-additions) |
 
 ### bones
 
@@ -812,7 +805,7 @@ player:damage(part)
 ```
 
 what your weapon would do to the player now, fired from your eyes at the middle of that part's first hitbox: through
-what's in the way, by the game's own bullet simulation (like [`game.bullet`](#bullet)), hit group and armour counted. it's
+what's in the way, by the game's own bullet simulation (like [`game.bullet`](#bullet)), hit group and armor counted. it's
 a shot, so it only works on the game's thread.
 
 returns the damage, 0 when the bullet wouldn't reach them. `nil` when it can't be worked out: nothing that fires bullets
@@ -855,20 +848,18 @@ cynth.on("frame", function()
 end)
 ```
 
-the [hitbox esp](/examples/hitbox-esp) example is a whole script built on them.
-
 ### esp additions
 
 ```lua
-player:add_text(text [, colour [, side]])
-player:add_bar(amount [, colour [, side]])
+player:add_text(text [, color [, side]])
+player:add_bar(amount [, color [, side]])
 ```
 
 add your own text and bars to cynth's esp box for a player. they go after cynth's own parts on the same side, by the
 same rules, so they never cover the name, flags or bars.
 
 - `text` loses its control characters. `amount` is how full the bar is, 0 to 1.
-- `colour` is `0xffffffff` by default. `side` is `"right"`, `"left"`, `"top"` or `"bottom"`, and defaults to `"right"`
+- `color` is `0xffffffff` by default. `side` is `"right"`, `"left"`, `"top"` or `"bottom"`, and defaults to `"right"`
   for text and `"left"` for bars.
 - call them in a `"frame"` listener, every frame you want them shown. anywhere else they raise an error.
 - they show wherever cynth's esp draws that player's box, so the esp has to be on and showing that player.
@@ -881,7 +872,7 @@ cynth.on("frame", function()
             p:add_text(("%d m"):format(math.floor(p.distance + 0.5)), 0xffffffff, "bottom")
 
             if p.ammo and p.max_ammo and p.max_ammo > 0 then
-                p:add_bar(p.ammo / p.max_ammo, colour.hex("#c084fc"), "bottom")
+                p:add_bar(p.ammo / p.max_ammo, color.hex("#c084fc"), "bottom")
             end
         end
     end
